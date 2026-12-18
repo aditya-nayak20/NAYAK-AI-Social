@@ -23,4 +23,4 @@ try{
  $stmt->execute([$id,'revision_requested','Human requested a new draft task #'.$revision]);
  $stmt->execute([$revision,'revision_queued','Revision of rejected task #'.$id]);
  $pdo->commit();json_response(['source_task_id'=>$id,'revision_task_id'=>$revision,'status'=>'queued','publishing_enabled'=>false],201);
-}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();server_error($e);}
+}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();if($e instanceof DomainException && $e->getMessage()==='CHANNEL_QUEUE_CAPACITY_REACHED')json_response(['error'=>'Channel queue is at capacity; retry after queued tasks complete','code'=>'CHANNEL_QUEUE_CAPACITY_REACHED'],409);server_error($e);}
