@@ -70,7 +70,7 @@ async function inspectVideoPipeline(){
     videoArea.append(panel);
    }
   }
-  const hint=document.createElement('p');hint.textContent='Only scene planning and media staging can be triggered here. All approvals, image generation, rendering and uploads remain separate.';
+  const hint=document.createElement('p');hint.textContent='Production actions require explicit confirmation and a local write token. YouTube uploads remain separate, manual and private-only.';
   videoArea.append(hint);videoStatus.textContent='Project inspection complete.';
   if(data.script_task_id)await renderSceneReview(Number(data.script_task_id));
   await renderFinalVideoReviews(Number(data.project.id));
