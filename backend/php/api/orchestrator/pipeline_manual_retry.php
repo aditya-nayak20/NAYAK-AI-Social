@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/channel_queue_capacity.php';
 require_method('POST');require_write_token();$data=request_json();
 $id=filter_var($data['task_id']??null,FILTER_VALIDATE_INT);
 if(!$id||$id<1||($data['confirmation']??'')!=='RETRY_FAILED_PIPELINE_TASK')json_response(['error'=>'Explicit failed task confirmation required'],422);
@@ -10,6 +11,7 @@ try{
  $q->execute([$id]);$task=$q->fetch();
  if(!$task){$pdo->rollBack();json_response(['error'=>'Task not found'],404);}
  if($task['status']!=='failed'||(int)$task['attempts']>=(int)$task['max_attempts']||(int)$task['paused']===1||($task['channel_id']!==null&&(int)$task['channel_enabled']!==1)){$pdo->rollBack();json_response(['error'=>'Only failed tasks below retry limit on active channels may be retried'],409);}
+ assert_channel_queue_capacity($pdo,(int)$task['project_id']);
  $q=$pdo->prepare("UPDATE orchestrator_tasks SET status='queued',error_message=NULL WHERE id=? AND status='failed'");$q->execute([$id]);
  if($q->rowCount()!==1){$pdo->rollBack();json_response(['error'=>'Task changed during retry'],409);}
  $q=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'manual_retry','Operator explicitly retried failed task from pipeline recovery dashboard')");
