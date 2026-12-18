@@ -54,6 +54,32 @@ async function refresh(){
       }catch(e){message.textContent=e.message;}
      }
      show.addEventListener('click',showScenes);line.append(show);
+     const plan=document.createElement('button');plan.type='button';plan.textContent='Plan Script Scenes';
+     plan.addEventListener('click',async()=>{
+      if(!confirm('Create draft scenes from human-approved script #'+task.id+'?'))return;
+      try{const result=await request('orchestrator/scenes.php',{task_id:Number(task.id),confirmation:'PLAN_SCENES'});message.textContent=result.scene_count+' scenes created; review required.';}
+      catch(e){message.textContent='Scene planning: '+e.message;}
+     });line.append(plan);
+     const viewScenes=document.createElement('button');viewScenes.type='button';viewScenes.textContent='Review Scenes';
+     viewScenes.addEventListener('click',async()=>{
+      try{const response=await request('orchestrator/scenes.php?task_id='+task.id);
+       const old=line.querySelector('.scene-list');if(old)old.remove();
+       const wrap=document.createElement('div');wrap.className='scene-list';
+       for(const scene of response.scenes){
+        const section=document.createElement('div');const heading=document.createElement('p');
+        heading.textContent='Scene '+scene.scene_number+' · '+scene.status+' · '+scene.narration;section.append(heading);
+        const promptBox=document.createElement('textarea');promptBox.maxLength=600;promptBox.rows=3;promptBox.value=scene.image_prompt;section.append(promptBox);
+        if(scene.status==='pending_review')for(const decision of ['approved','rejected']){
+         const b=document.createElement('button');b.type='button';b.textContent=decision==='approved'?'Approve Scene':'Reject Scene';
+         b.addEventListener('click',async()=>{if(!confirm('Mark scene '+scene.scene_number+' '+decision+'?'))return;
+          try{await request('orchestrator/scene_review.php',{scene_id:Number(scene.id),decision,image_prompt:promptBox.value,confirmation:'REVIEW_SCENE'});message.textContent='Scene '+scene.scene_number+' '+decision;viewScenes.click();}
+          catch(e){message.textContent=e.message;}
+         });section.append(b);
+        }
+        wrap.append(section);
+       }line.append(wrap);
+      }catch(e){message.textContent=e.message;}
+     });line.append(viewScenes);
      const stage=document.createElement('button');stage.type='button';stage.textContent='Stage Approved Script to Media';
      stage.addEventListener('click',async()=>{
       const imageText=prompt('Enter existing staged image filenames, comma separated (1–30):');
