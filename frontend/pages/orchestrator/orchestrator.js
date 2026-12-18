@@ -1,0 +1,28 @@
+const root='../../../backend/php/api/',form=document.getElementById('task-form'),message=document.getElementById('message'),tasks=document.getElementById('tasks');
+async function request(path,body){
+ const options=body?{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':document.getElementById('token').value},body:JSON.stringify(body)}:{cache:'no-store'};
+ const response=await fetch(root+path,options),data=await response.json();
+ if(!response.ok)throw Error(data.error||'Request failed');return data;
+}
+async function refresh(){
+ try{
+  const [projects,result]=await Promise.all([request('projects/index.php'),request('orchestrator/index.php')]);
+  const picker=document.getElementById('project'),selected=picker.value;picker.replaceChildren(new Option('Choose project',''));
+  for(const p of projects.projects)picker.add(new Option('#'+p.id+' '+p.title,String(p.id)));picker.value=selected;
+  tasks.replaceChildren();
+  if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
+  for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);}
+ }catch(error){tasks.textContent='Error: '+error.message+' (migration 005 required)';}
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();message.textContent='Queueing...';
+ try{const data=new FormData(form),result=await request('orchestrator/index.php',{project_id:Number(data.get('project_id')),topic:String(data.get('topic')),format:String(data.get('format'))});message.textContent='Task #'+result.task_id+' queued; not executed yet.';await refresh();}
+ catch(error){message.textContent='Error: '+error.message;}
+});
+document.getElementById('run').addEventListener('click',async()=>{
+ if(!window.confirm('Run one queued planning task locally? No video will be uploaded.'))return;
+ message.textContent='Running...';
+ try{const result=await request('orchestrator/run_once.php',{});message.textContent=result.status==='idle'?'No queued tasks.':'Task #'+result.task_id+': '+result.status;await refresh();}
+ catch(error){message.textContent='Error: '+error.message;}
+});
+document.getElementById('refresh').addEventListener('click',refresh);refresh();
