@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Deadlines | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../production-audit-risk-actions/">Manual Tracker</a> · <a href="../production-audit-action-aging/">Aging Monitor</a> · <a href="../production-audit-action-assignment/">Assignments</a></nav>
+<h1>Audit Action Deadline &amp; Reminder Management</h1>
+<p>Set review deadlines in UTC. Reminder indicators update when this dashboard is loaded or refreshed; no background notifications are sent.</p>
+<form id="deadline-filters">
+<label for="deadline-channel">Channel ID</label><input id="deadline-channel" type="number" min="1" step="1" required>
+<label for="deadline-scope">Actions</label><select id="deadline-scope"><option value="pending">Pending</option><option value="all">All (closed actions read-only)</option></select>
+<label for="deadline-state">Deadline status</label><select id="deadline-state"><option value="all">All</option><option value="overdue">Overdue</option><option value="due_soon">Due soon</option><option value="scheduled">Scheduled</option><option value="unscheduled">No deadline</option><option value="closed">Closed</option></select>
+<button type="submit">Load / refresh deadlines</button></form>
+<p id="deadline-status" role="status" aria-live="polite"></p><section id="deadline-results" aria-label="Deadline and reminder overview"></section>
+</main><script src="deadline.js"></script></body></html>
