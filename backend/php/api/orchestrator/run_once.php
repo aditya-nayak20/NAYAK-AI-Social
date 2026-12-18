@@ -18,8 +18,9 @@ try {
  $row=$pick->fetch();
  if (!$row) { $pdo->commit(); json_response(['status'=>'idle','message'=>'No queued tasks']); }
  $id=(int)$row['id'];
- $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1 WHERE id=? AND status='queued'");
- $stmt->execute([$id]);
+ $executionToken=bin2hex(random_bytes(16));
+ $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1,execution_token=?,execution_started_at=UTC_TIMESTAMP() WHERE id=? AND status='queued'");
+ $stmt->execute([$executionToken,$id]);
  if($stmt->rowCount()!==1){$pdo->rollBack();json_response(['status'=>'conflict','message'=>'Task claim lost; retry later'],409);}
  $advance=$pdo->prepare("UPDATE orchestrator_channel_dispatch_cursor SET last_channel_id=? WHERE id=1");
  $advance->execute([(int)$row['dispatch_channel_id']]);
@@ -46,8 +47,9 @@ try {
    $result=generate_agent_draft('seo',$topic,$format,$profile,$revisionFeedback);
   } else { throw new RuntimeException('Agent execution is not available'); }
   $pdo->beginTransaction();
-  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL WHERE id=? AND status='running'");
-  $stmt->execute([json_encode($result,JSON_THROW_ON_ERROR),$id]);
+  // Fencing: only the exact worker attempt may commit results.
+  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL,execution_token=NULL WHERE id=? AND status='running' AND execution_token=?");
+  $stmt->execute([json_encode($result,JSON_THROW_ON_ERROR),$id,$executionToken]);
   if ($stmt->rowCount()!==1) throw new RuntimeException('Task status changed during execution');
   $event=$pdo->prepare('INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,?,?)');
   $event->execute([$id,'completed',$agent.' draft completed; review required']);
@@ -83,10 +85,12 @@ try {
  } catch(Throwable $e) {
   if ($pdo->inTransaction()) $pdo->rollBack();
   error_log('[NAYAK Orchestrator] '.$e->getMessage());
-  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='failed',error_message='Task failed; inspect server logs' WHERE id=? AND status='running'");
-  $stmt->execute([$id]);
-  $event=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'failed','Task failed')");
-  $event->execute([$id]);
+  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='failed',execution_token=NULL,error_message='Task failed; inspect server logs' WHERE id=? AND status='running' AND execution_token=?");
+  $stmt->execute([$id,$executionToken]);
+  if($stmt->rowCount()===1){
+   $event=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'failed','Task failed')");
+   $event->execute([$id]);
+  }
   json_response(['task_id'=>$id,'status'=>'failed'],500);
  }
 } catch(Throwable $e) {
