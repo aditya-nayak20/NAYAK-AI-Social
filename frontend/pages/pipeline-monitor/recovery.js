@@ -16,6 +16,10 @@ async function inspectRecovery(){
    if(t.error_message)card.append(node('p','Stored error: '+t.error_message));
    if(t.possibly_stalled)card.append(node('p','Possibly stalled — inspect Windows worker and logs; do not blindly retry.'));
    if(t.channel_paused)card.append(node('p','Channel is paused.'));
+   const investigate=node('button','Investigate task');investigate.type='button';
+   const investigation=node('div');investigation.className='task-investigation';
+   investigate.addEventListener('click',()=>investigateTask(t.task_id,investigation,investigate));
+   card.append(investigate,investigation);
    if(t.manual_retry_eligible){
     const button=node('button','Retry failed task');button.type='button';
     button.addEventListener('click',async()=>{
