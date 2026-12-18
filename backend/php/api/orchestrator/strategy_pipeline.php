@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/channel_queue_capacity.php';
 try{
  $pdo=db();
  if($_SERVER['REQUEST_METHOD']==='GET'){
@@ -23,6 +24,7 @@ try{
  if((int)$q->fetchColumn()>0){$pdo->rollBack();json_response(['error'=>'Project already has orchestrator tasks'],409);}
  $format=in_array($row['video_format'],['shorts','long'],true)?$row['video_format']:'shorts';
  $topic=mb_substr(trim((string)$row['title']),0,300);
+ assert_channel_queue_capacity($pdo,(int)$row['project_id']);
  $q=$pdo->prepare("INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,'planner',?,?)");
  $q->execute([$row['project_id'],$topic,$format]);$task=(int)$pdo->lastInsertId();
  $q=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'created','Manually started from approved strategy idea')");
