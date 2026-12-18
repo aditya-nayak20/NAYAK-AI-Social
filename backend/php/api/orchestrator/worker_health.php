@@ -8,8 +8,8 @@ try{
  $records=$q->fetchAll();$indexed=[];
  foreach($records as $r)$indexed[(string)$r['worker_name']]=$r;
  $expected=[
-  ['name'=>'agent','label'=>'Planner / Script / SEO','interval_minutes'=>5,'instrumented'=>false],
-  ['name'=>'schedule','label'=>'Content Scheduler','interval_minutes'=>5,'instrumented'=>false],
+  ['name'=>'agent','label'=>'Planner / Script / SEO','interval_minutes'=>5,'instrumented'=>true],
+  ['name'=>'schedule','label'=>'Content Scheduler','interval_minutes'=>5,'instrumented'=>true],
   ['name'=>'scene_image','label'=>'Scene Image Generator','interval_minutes'=>15,'instrumented'=>true],
   ['name'=>'video_render','label'=>'Video Render','interval_minutes'=>20,'instrumented'=>true]
  ];
@@ -26,5 +26,5 @@ try{
   }
   $out[]=['worker_name'=>$w['name'],'label'=>$w['label'],'expected_interval_minutes'=>$w['interval_minutes'],'health'=>$state,'last_started_at'=>$r['last_started_at']??null,'last_finished_at'=>$r['last_finished_at']??null,'last_status'=>$r['last_status']??null,'detail'=>$r['detail']??null,'minutes_since_start'=>$r['minutes_since_start']===null?null:(int)$r['minutes_since_start']];
  }
- json_response(['workers'=>$out,'read_only'=>true,'note'=>'Heartbeat only reflects last recorded database activity, not actual Windows process or Scheduled Task status. Agent and scheduler do not currently report heartbeats.','automatic_actions'=>false]);
+ json_response(['workers'=>$out,'read_only'=>true,'note'=>'Heartbeat only reflects last recorded database activity, not actual Windows process or Scheduled Task status. Agent and scheduler report best-effort heartbeats when run with Phase 44 code.','automatic_actions'=>false]);
 }catch(Throwable $e){server_error($e);}
