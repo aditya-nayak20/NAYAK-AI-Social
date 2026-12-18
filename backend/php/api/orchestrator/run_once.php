@@ -60,11 +60,22 @@ try {
   }
   $nextId=null;
   if ($next!==null) {
-   assert_channel_queue_capacity($pdo,(int)$row['project_id']);
-   $insert=$pdo->prepare('INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,?,?,?)');
-   $insert->execute([(int)$row['project_id'],$next,$topic,$format]);
-   $nextId=(int)$pdo->lastInsertId();
-   $event->execute([$nextId,'handoff','Queued by task #'.$id.' after '.$agent]);
+   // The running source task is already claimed exclusively. A unique receipt
+   // prevents duplicate child tasks if future recovery paths replay a handoff.
+   $receipt=$pdo->prepare('SELECT child_task_id,child_agent FROM orchestrator_task_handoffs WHERE source_task_id=? FOR UPDATE');
+   $receipt->execute([$id]);$previous=$receipt->fetch();
+   if($previous){
+    if($previous['child_agent']!==$next)throw new RuntimeException('Handoff agent mismatch');
+    $nextId=(int)$previous['child_task_id'];
+   }else{
+    assert_channel_queue_capacity($pdo,(int)$row['project_id']);
+    $insert=$pdo->prepare('INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,?,?,?)');
+    $insert->execute([(int)$row['project_id'],$next,$topic,$format]);
+    $nextId=(int)$pdo->lastInsertId();
+    $link=$pdo->prepare('INSERT INTO orchestrator_task_handoffs(source_task_id,child_task_id,child_agent) VALUES(?,?,?)');
+    $link->execute([$id,$nextId,$next]);
+    $event->execute([$nextId,'handoff','Queued by task #'.$id.' after '.$agent]);
+   }
   }
   $pdo->commit();
   json_response(['task_id'=>$id,'agent'=>$agent,'status'=>'awaiting_review','result'=>$result,
