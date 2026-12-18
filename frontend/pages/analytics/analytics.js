@@ -135,10 +135,29 @@ async function loadStrategyReviews(channelId,target){
       catch(e){status.textContent=e.message;}
      });line.append(btn);
     }
+    if(idea.status==='converted'&&idea.project_id){
+     const start=el('button','Start Planner → Script → SEO');start.type='button';
+     start.addEventListener('click',async()=>{
+      if(!confirm('Queue AI draft generation for project #'+idea.project_id+'? No video will be uploaded.'))return;
+      start.disabled=true;
+      try{
+       const result=await strategyPipelineWrite({idea_id:Number(idea.id),confirmation:'START_APPROVED_IDEA_PIPELINE'});
+       status.textContent='Planner task #'+result.planner_task_id+' queued for draft project #'+result.project_id;
+       await loadStrategyReviews(channelId,target);
+      }catch(e){status.textContent=e.message;start.disabled=false;}
+     });line.append(start);
+    }
     section.append(line);
    }
    target.append(section);
   }
   if(!data.drafts.length)target.textContent='No saved strategy drafts yet.';
  }catch(e){target.textContent='Error: '+e.message;}
+}
+
+async function strategyPipelineWrite(body){
+ const token=prompt('Enter local APP_WRITE_TOKEN to start approved idea pipeline:');
+ if(!token||token.length<24)throw Error('Write token required');
+ const response=await fetch('../../../backend/php/api/orchestrator/strategy_pipeline.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify(body)});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Pipeline start failed');return result;
 }
