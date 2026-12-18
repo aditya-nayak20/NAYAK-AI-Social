@@ -24,6 +24,9 @@ function highlightRequestedApprovalItem(data){
  if(context.kind==='scenes'||context.kind==='images'){
   const candidates=document.querySelectorAll('[data-review-scene-id]');
   element=Array.from(candidates).find(node=>node.dataset.reviewSceneId===context.item)||null;
+ }else if(context.kind==='scripts'){
+  const candidates=document.querySelectorAll('[data-review-script-id]');
+  element=Array.from(candidates).find(node=>node.dataset.reviewScriptId===context.item)||null;
  }else if(context.kind==='videos'){
   const candidates=document.querySelectorAll('[data-review-video-id]');
   element=Array.from(candidates).find(node=>node.dataset.reviewVideoId===context.item)||null;
