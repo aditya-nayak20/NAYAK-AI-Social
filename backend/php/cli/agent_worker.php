@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/worker_heartbeat.php';
 $token=app_config('APP_WRITE_TOKEN');
 if(strlen($token)<24) {fwrite(STDERR,"APP_WRITE_TOKEN is not configured.\n");exit(1);}
 if(!extension_loaded('curl')) {fwrite(STDERR,"PHP cURL extension is required.\n");exit(1);}
@@ -13,6 +14,7 @@ $lock=fopen(sys_get_temp_dir().DIRECTORY_SEPARATOR.'nayak_ai_social_agent_worker
 if(!$lock||!flock($lock,LOCK_EX|LOCK_NB)){fwrite(STDERR,"Worker already running; skipping.\n");exit(0);}
 $url='http://127.0.0.1/NAYAK_AI_Social/backend/php/api/orchestrator/run_once.php';
 $completed=0;
+worker_heartbeat('agent','running','Worker pass started');
 try{
  for($i=0;$i<3;$i++){
   $ch=curl_init($url);
@@ -41,8 +43,10 @@ try{
   $agent=(string)($data['agent']??'unknown');
   echo "Completed $agent task #$id; awaiting review.\n";
  }
+ worker_heartbeat('agent',$completed>0?'completed':'idle','Processed '. $completed .' tasks');
  echo "Agent worker finished: $completed tasks. No media rendering or publishing.\n";
 }catch(Throwable $e){
+ worker_heartbeat('agent','failed','Worker failed; inspect local logs');
  error_log('[NAYAK agent worker] '.$e->getMessage());
  fwrite(STDERR,"Worker error. Check PHP/Apache logs; inspect running tasks before retry.\n");
  exit(1);
