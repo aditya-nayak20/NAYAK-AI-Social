@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/worker_heartbeat.php';
 date_default_timezone_set('UTC');
 $root=dirname(__DIR__,3);
 $lockPath=sys_get_temp_dir().DIRECTORY_SEPARATOR.'nayak_ai_social_schedule_worker.lock';
@@ -15,6 +16,7 @@ if (!$lock || !flock($lock,LOCK_EX|LOCK_NB)) {
 }
 $limit=10;
 $queued=0;
+worker_heartbeat('schedule','running','Worker pass started');
 try {
  $pdo=db();
  // MySQL connection uses UTC so UTC_TIMESTAMP and DATETIME slot comparisons agree.
@@ -43,8 +45,10 @@ try {
    throw $e;
   }
  }
+ worker_heartbeat('schedule',$queued>0?'completed':'idle','Processed '. $queued .' tasks');
  echo "Completed. Queued: $queued; per-run cap: $limit. No publishing.\n";
 } catch(Throwable $e) {
+ worker_heartbeat('schedule','failed','Worker failed; inspect local logs');
  error_log('[NAYAK scheduler] '.$e->getMessage());
  fwrite(STDERR,"Scheduler failed; check PHP error log.\n");
  exit(1);
