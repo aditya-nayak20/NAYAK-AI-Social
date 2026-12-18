@@ -1,12 +1,12 @@
 from pathlib import Path
 import os
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from providers.openrouter import generate_text
 from orchestrator.pipeline import plan_job
-from api.render import router as render_router
+from api.render import router as render_router, require_token
 
 load_dotenv(Path(__file__).resolve().parents[1] / "config" / ".env")
 app = FastAPI(title="NAYAK AI Social", version="26.12.18")
@@ -30,7 +30,7 @@ def plan(request: ContentRequest):
         raise HTTPException(status_code=422, detail=str(error))
 
 @app.post("/api/draft")
-async def draft(request: ContentRequest):
+async def draft(request: ContentRequest, x_app_token: str | None = Header(default=None)):\n    require_token(x_app_token)
     try:
         job = plan_job(request.topic, request.format)
         prompt = (
