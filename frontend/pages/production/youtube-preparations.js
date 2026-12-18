@@ -43,7 +43,7 @@ async function loadYoutubePreparations(){
      if(!confirm('Really upload video #'+video.media_job_id+' as PRIVATE to '+video.channel_name+'? This is a real external upload.'))return;
      upload.disabled=true;
      try{
-      const result=await write('youtube_private_upload.php',{media_job_id:Number(video.media_job_id),confirmation:'UPLOAD_PRIVATE_VIDEO_'+video.media_job_id});
+      const result=await write('youtube_private_upload.php',{media_job_id:Number(video.media_job_id),confirm_channel_id:channelConfirm.value.trim(),confirmation:'UPLOAD_PRIVATE_VIDEO_'+video.media_job_id});
       document.getElementById('status').textContent='Private upload result: '+result.status+' · '+(result.youtube_video_id||'');
      }catch(e){document.getElementById('status').textContent=e.message;}
      finally{upload.disabled=false;}
