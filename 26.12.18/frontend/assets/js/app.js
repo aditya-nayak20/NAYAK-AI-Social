@@ -1,0 +1,1 @@
+fetch('../backend/php/api/index.php').then(r=>r.json()).then(x=>{document.getElementById('status').textContent='API: '+x.status;}).catch(()=>{document.getElementById('status').textContent='API not available';});
