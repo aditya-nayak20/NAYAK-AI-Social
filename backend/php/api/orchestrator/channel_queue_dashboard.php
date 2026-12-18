@@ -17,7 +17,7 @@ try{
  LEFT JOIN orchestrator_tasks t ON t.project_id=p.id AND t.status='queued'
  GROUP BY c.id,c.name,c.enabled,pc.paused ORDER BY c.id ASC");
  $rows=$q->fetchAll(PDO::FETCH_ASSOC);$channels=[];
- $last=(int)$cursor['last_channel_id'];$next=null;
+ $last=(int)$cursor['last_channel_id'];
  foreach($rows as $r){
   $eligible=(int)$r['eligible_queued'];$active=(int)$r['enabled']===1&&(int)$r['paused']===0;
   $channels[]=['channel_id'=>(int)$r['channel_id'],'channel_name'=>$r['channel_name'],
@@ -25,9 +25,6 @@ try{
    'eligible_queued'=>$eligible,'exhausted_queued'=>(int)$r['exhausted_queued'],
    'oldest_eligible_task_id'=>$r['oldest_eligible_task_id']===null?null:(int)$r['oldest_eligible_task_id'],
    'dispatch_eligible'=>$active&&$eligible>0];
-  if($active&&$eligible>0&&($next===null||((int)$r['channel_id']>$last&&$next['channel_id']<=$last))) {
-   $next=['channel_id'=>(int)$r['channel_id'],'channel_name'=>$r['channel_name']];
-  }
  }
  // Choose the first eligible channel strictly after the cursor; otherwise wrap to lowest eligible ID.
  $eligible=array_values(array_filter($channels,static fn(array $c):bool=>$c['dispatch_eligible']));
