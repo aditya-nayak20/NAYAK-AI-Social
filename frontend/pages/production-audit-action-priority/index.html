@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Priority | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../production-audit-risk-actions/">Manual Tracker</a> · <a href="../production-audit-action-aging/">Aging Monitor</a></nav>
+<h1>Audit Action Priority &amp; Escalation</h1>
+<p>Classify manual review actions. Escalation is a local marker only; no notifications or production changes are triggered.</p>
+<form id="priority-filters">
+<label for="priority-channel">Channel ID</label><input id="priority-channel" type="number" min="1" step="1" required>
+<label for="priority-scope">Actions</label><select id="priority-scope"><option value="pending">Pending</option><option value="all">All (closed actions read-only)</option></select>
+<label for="priority-filter">Priority</label><select id="priority-filter"><option value="all">All</option><option>low</option><option>normal</option><option>high</option><option>urgent</option></select>
+<label for="priority-escalated">Escalation</label><select id="priority-escalated"><option value="all">All</option><option value="1">Escalated</option><option value="0">Not escalated</option></select>
+<button type="submit">Load actions</button></form>
+<p id="priority-status" role="status" aria-live="polite"></p><section id="priority-actions" aria-label="Manual actions"></section>
+</main><script src="priority.js"></script></body></html>
