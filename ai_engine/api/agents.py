@@ -1,0 +1,40 @@
+"""Local authenticated text agents; no publishing or media upload."""
+from typing import Literal
+from fastapi import APIRouter, Header, HTTPException
+from pydantic import BaseModel, Field
+from api.render import require_token
+from providers.openrouter import generate_text
+
+router = APIRouter(prefix="/api/agents", tags=["agents"])
+
+class AgentRequest(BaseModel):
+    agent: Literal["script", "seo"]
+    topic: str = Field(min_length=1, max_length=300)
+    format: Literal["shorts", "long"] = "shorts"
+    language: Literal["Hindi", "English"] = "Hindi"
+
+@router.post("/generate")
+async def generate(request: AgentRequest, x_app_token: str | None = Header(default=None)):
+    require_token(x_app_token)
+    if request.agent == "script":
+        prompt = (
+            f"Write an original {request.format} video SCRIPT DRAFT in {request.language} about: {request.topic}. "
+            "Give a hook, 3-5 scenes, spoken narration, and ending. "
+            "Do not invent facts, quotes, statistics or sources. Flag uncertain claims for verification. "
+            "Avoid copyrighted excerpts. Plain text, max 650 words. Human review required."
+        )
+    else:
+        prompt = (
+            f"Create SEO DRAFT in {request.language} for a {request.format} video about: {request.topic}. "
+            "Give one accurate title (max 100 characters), description, and up to 8 relevant tags. "
+            "No misleading clickbait, unverifiable claims or impersonation. Human review required."
+        )
+    try:
+        generated = await generate_text(prompt)
+        text = generated.get("text", "")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Empty model output")
+        return {"agent": request.agent, "draft": text[:12000], "model": generated["model"],
+                "review_required": True, "publishing_enabled": False}
+    except Exception:
+        raise HTTPException(status_code=502, detail="AI generation failed; check OpenRouter configuration, free-model availability and limits")
