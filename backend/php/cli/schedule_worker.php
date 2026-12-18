@@ -29,6 +29,14 @@ try {
    if (!$row) { $pdo->commit();break; }
    $schedule=(int)$row['id'];
    $slot=$row['next_run_at'];
+   // Existing UNIQUE(schedule_id,slot_at) is the durable idempotency key.
+   $existing=$pdo->prepare('SELECT task_id FROM schedule_dispatches WHERE schedule_id=? AND slot_at=?');
+   $existing->execute([$schedule,$slot]);
+   if($existing->fetchColumn()!==false){
+    $advance=$pdo->prepare('UPDATE channel_content_schedules SET next_run_at=DATE_ADD(next_run_at, INTERVAL ? HOUR) WHERE id=?');
+    $advance->execute([(int)$row['interval_hours'],$schedule]);
+    $pdo->commit();continue;
+   }
    assert_channel_queue_capacity($pdo,(int)$row['project_id']);
    $insert=$pdo->prepare("INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,'planner',?,?)");
    $insert->execute([(int)$row['project_id'],$row['topic'],$row['format_type']]);
