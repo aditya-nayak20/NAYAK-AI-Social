@@ -76,6 +76,7 @@ async function inspectVideoPipeline(){
   await renderFinalVideoReviews(Number(data.project.id));
   await renderProjectPublishingReadiness(Number(data.project.id));
   await renderYoutubeMetadataEditor(Number(data.project.id));
+  if(typeof highlightRequestedApprovalItem==='function')highlightRequestedApprovalItem(data);
  }catch(e){videoStatus.textContent='Inspection error: '+e.message;}
 }
 document.getElementById('inspect-video-pipeline').addEventListener('click',inspectVideoPipeline);
