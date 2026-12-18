@@ -11,6 +11,7 @@ async function loadChannels(){
    const item=document.createElement('p');
    item.textContent=channel.platform.toUpperCase()+' · '+channel.name+' · '+(Number(channel.enabled)?'Enabled':'Not connected');
    list.append(item);
+   const profileButton=document.createElement('button');profileButton.type='button';profileButton.textContent='AI Settings';profileButton.dataset.aiChannel=String(channel.id);list.append(profileButton);
    if(channel.platform==='youtube'){
      const button=document.createElement('button');button.type='button';button.textContent=Number(channel.enabled)?'Reconnect YouTube':'Connect YouTube';
      button.addEventListener('click',async()=>{
