@@ -7,7 +7,7 @@
 - Video Studio UI with Plan Video, Generate AI Script, language selector, result copy, loading/error handling.
 - Local FFmpeg single-still video renderer and authenticated multi-image slideshow rendering API. See docs/VIDEO_RENDERING.md.
 - Video Studio render controls, Windows installed-voice narration, burned-in captions, and token-protected MP4 download.
-- Dashboard stats and channel viewer.
+- Dashboard stats, channel manager, project creation UI and review-first content calendar (pending_review only).
 - Schema migration and basic pipeline tests.
 
 ## Not yet implemented
