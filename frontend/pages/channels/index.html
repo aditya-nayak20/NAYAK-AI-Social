@@ -1,2 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channels</title><link rel="stylesheet" href="../../assets/css/app.css"></head><body><main><h1>Channels</h1><a href="../dashboard/">Dashboard</a><p>Channels are read-only until local write-token setup is completed.</p><div id="channels">Loading...</div></main><script src="channels.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channel Manager | NAYAK</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../dashboard/">Dashboard</a> · <a href="../video-studio/">Video Studio</a> · <a href="../projects/">Projects</a></nav>
+<h1>Channel Manager</h1><p>Organize YouTube, Facebook and Instagram channel records. This does not connect accounts or enable uploads.</p>
+<form id="channel-form" autocomplete="off">
+<label>Channel name<input name="name" required maxlength="150" placeholder="My Tech Channel"></label>
+<label>Platform<select name="platform"><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select></label>
+<label>Local write token<input name="token" type="password" minlength="24" required autocomplete="off"></label>
+<button type="submit">Add Channel Record</button></form>
+<p id="message" role="status" aria-live="polite"></p><h2>Saved Channels</h2><div id="channels">Loading...</div>
+<button type="button" id="refresh">Refresh List</button></main><script src="channels.js"></script></body></html>
