@@ -10,7 +10,7 @@ async function renderSceneReview(scriptTaskId){
   if(!data.scenes.length){host.textContent='No scenes planned for this script.';return;}
   const heading=document.createElement('h3');heading.textContent='Scene Review — Script #'+scriptTaskId;host.append(heading);
   for(const scene of data.scenes){
-   const card=document.createElement('article');card.className='card';
+   const card=document.createElement('article');card.className='card';card.dataset.reviewSceneId=String(scene.id);
    const title=document.createElement('h4');title.textContent='Scene '+scene.scene_number+' · '+scene.status;card.append(title);
    const narration=document.createElement('p');narration.textContent='Narration: '+scene.narration;card.append(narration);
    const promptLabel=document.createElement('label');promptLabel.textContent='Image prompt (10–600 characters)';card.append(promptLabel);
