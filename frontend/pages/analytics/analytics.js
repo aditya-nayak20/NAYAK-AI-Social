@@ -65,10 +65,18 @@ async function loadAnalytics(){
       strategy.replaceChildren();
       strategy.append(el('p','AI draft · '+data.model+' · '+data.sample_size+' public videos considered · Human review required'));
       const output=el('pre',data.draft);output.style.whiteSpace='pre-wrap';output.style.overflowWrap='anywhere';strategy.append(output);
+      const save=el('button','Save strategy for human review');save.type='button';
+      save.addEventListener('click',async()=>{
+       try{await strategyWrite({action:'save',channel_id:Number(c.channel_id),draft:data.draft,model:data.model,confirmation:'SAVE_STRATEGY_DRAFT'},token);await loadStrategyReviews(c.channel_id,reviews);status.textContent='Strategy saved for human review.';}
+       catch(e){status.textContent=e.message;}
+      });strategy.append(save);
       const copy=el('button','Copy draft');copy.type='button';copy.addEventListener('click',()=>navigator.clipboard.writeText(data.draft));strategy.append(copy);
      }catch(e){strategy.textContent='Error: '+e.message;}finally{strategyButton.disabled=false;}
     });
-    card.append(strategyButton,strategy);
+    const reviews=el('div');reviews.className='video-metrics';
+    const reviewButton=el('button','View strategy reviews');reviewButton.type='button';
+    reviewButton.addEventListener('click',()=>loadStrategyReviews(c.channel_id,reviews));
+    card.append(strategyButton,strategy,reviewButton,reviews);
 
 
    }
@@ -79,3 +87,58 @@ async function loadAnalytics(){
  }catch(e){status.textContent='Error: '+e.message;}
 }
 document.getElementById('refresh').addEventListener('click',loadAnalytics);loadAnalytics();
+
+async function strategyWrite(body,providedToken){
+ const token=providedToken||prompt('Enter local APP_WRITE_TOKEN for review action:');
+ if(!token||token.length<24)throw Error('Local write token required');
+ const response=await fetch('../../../backend/php/api/orchestrator/strategy_review.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify(body)});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'Review action failed');return data;
+}
+async function loadStrategyReviews(channelId,target){
+ target.textContent='Loading saved strategy drafts...';
+ try{
+  const response=await fetch('../../../backend/php/api/orchestrator/strategy_review.php?channel_id='+encodeURIComponent(channelId),{cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Review data unavailable');
+  target.replaceChildren();
+  for(const draft of data.drafts){
+   const section=el('section');section.className='stat';section.append(el('h4','Strategy #'+draft.id+' · '+draft.status));
+   const text=el('pre',draft.draft_text);text.style.whiteSpace='pre-wrap';text.style.overflowWrap='anywhere';section.append(text);
+   if(draft.status==='pending_review'){
+    const notes=el('textarea');notes.placeholder='Review notes (required on rejection)';section.append(notes);
+    for(const decision of ['approved','rejected']){
+     const btn=el('button',decision==='approved'?'Approve Strategy':'Reject Strategy');btn.type='button';
+     btn.addEventListener('click',async()=>{if(!confirm('Record '+decision+' for strategy #'+draft.id+'?'))return;
+      try{await strategyWrite({action:'review',strategy_id:Number(draft.id),decision,notes:notes.value,confirmation:'REVIEW_STRATEGY'});await loadStrategyReviews(channelId,target);}
+      catch(e){status.textContent=e.message;}
+     });section.append(btn);
+    }
+   }
+   if(draft.status==='approved'){
+    const title=el('input');title.placeholder='Enter one reviewed, original video idea title';title.maxLength=255;section.append(title);
+    const propose=el('button','Propose Idea');propose.type='button';
+    propose.addEventListener('click',async()=>{try{await strategyWrite({action:'propose_idea',strategy_id:Number(draft.id),title:title.value,confirmation:'PROPOSE_REVIEWED_IDEA'});await loadStrategyReviews(channelId,target);}catch(e){status.textContent=e.message;}});
+    section.append(propose);
+   }
+   for(const idea of data.ideas.filter(x=>Number(x.strategy_id)===Number(draft.id))){
+    const line=el('div');line.append(el('p','Idea #'+idea.id+' · '+idea.title+' · '+idea.status));
+    if(idea.status==='proposed'){
+     for(const decision of ['approved','rejected']){
+      const btn=el('button',decision==='approved'?'Approve Idea':'Reject Idea');btn.type='button';
+      btn.addEventListener('click',async()=>{try{await strategyWrite({action:'idea_decision',idea_id:Number(idea.id),decision,confirmation:'REVIEW_CONTENT_IDEA'});await loadStrategyReviews(channelId,target);}catch(e){status.textContent=e.message;}});
+      line.append(btn);
+     }
+    }
+    if(idea.status==='approved'){
+     const btn=el('button','Create Draft Project');btn.type='button';
+     btn.addEventListener('click',async()=>{if(!confirm('Create a DRAFT project only for this approved idea?'))return;
+      try{const result=await strategyWrite({action:'convert',idea_id:Number(idea.id),confirmation:'CREATE_DRAFT_PROJECT'});status.textContent='Draft project #'+result.project_id+' created; no tasks queued.';await loadStrategyReviews(channelId,target);}
+      catch(e){status.textContent=e.message;}
+     });line.append(btn);
+    }
+    section.append(line);
+   }
+   target.append(section);
+  }
+  if(!data.drafts.length)target.textContent='No saved strategy drafts yet.';
+ }catch(e){target.textContent='Error: '+e.message;}
+}
