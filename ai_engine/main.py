@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from providers.openrouter import generate_text
@@ -8,6 +9,7 @@ from orchestrator.pipeline import plan_job
 
 load_dotenv(Path(__file__).resolve().parents[1] / "config" / ".env")
 app = FastAPI(title="NAYAK AI Social", version="26.12.18")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost", "http://127.0.0.1", "http://localhost:80", "http://127.0.0.1:80"], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 class ContentRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
