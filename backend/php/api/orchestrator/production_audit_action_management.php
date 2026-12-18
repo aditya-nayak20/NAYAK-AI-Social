@@ -3,9 +3,12 @@ declare(strict_types=1);
 /** Phase 122: unified local read-only review management dashboard. */
 require_once __DIR__.'/../../config/bootstrap.php';
 require_method('GET');require_local_request();
+require_once __DIR__.'/../../lib/audit_action_csv.php';
 $channelRaw=$_GET['channel_id']??'';
 $channel=$channelRaw===''?null:filter_var($channelRaw,FILTER_VALIDATE_INT);
-$limit=filter_var($_GET['limit']??50,FILTER_VALIDATE_INT);
+$format=$_GET['format']??'json';
+$maxLimit=$format==='csv'?2000:200;
+$limit=filter_var($_GET['limit']??($format==='csv'?1000:50),FILTER_VALIDATE_INT);
 $status=$_GET['status']??'pending';
 $priority=$_GET['priority']??'all';
 $owner=$_GET['owner_type']??'all';
@@ -15,10 +18,10 @@ $statusValues=['open','in_progress','completed','dismissed'];
 $priorityValues=['low','normal','high','urgent'];
 $ownerValues=['unassigned','team','agent'];
 $deadlineValues=['unscheduled','scheduled','due_soon','overdue','closed'];
-if(($channel!==null&&($channel===false||$channel<1))||$limit===false||$limit<1||$limit>200||
+if(($channel!==null&&($channel===false||$channel<1))||$limit===false||$limit<1||$limit>$maxLimit||!in_array($format,['json','csv','summary_csv'],true)||
  !in_array($status,array_merge(['all','pending'],$statusValues),true)||!in_array($priority,array_merge(['all'],$priorityValues),true)||
  !in_array($owner,array_merge(['all'],$ownerValues),true)||!in_array($deadline,array_merge(['all'],$deadlineValues),true)||!in_array($escalated,['all','0','1'],true))
- json_response(['error'=>'Invalid channel_id, filters or limit (1-200)'],422);
+ json_response(['error'=>'Invalid channel_id, filters, format or limit (JSON 1-200, CSV 1-2000)'],422);
 try{
  $pdo=db();
  $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -55,12 +58,26 @@ try{
   foreach(['status','priority','owner_type','deadline_state'] as $field)$summary[$field][$row[$field]]+=$n;
   if((int)$row['escalated']===1){$summary['escalated']+=$n;if(in_array($row['status'],['open','in_progress'],true))$summary['pending_escalated']+=$n;}
  }
+ $filters=['channel_id'=>$channel,'status'=>$status,'priority'=>$priority,'owner_type'=>$owner,'deadline_state'=>$deadline,'escalated'=>$escalated];
+ if($format==='summary_csv'){
+  $pdo->commit();
+  $export=[['metadata','as_of_utc',$now],['metadata','matching_total',$summary['total']],['metadata','pending_escalated',$summary['pending_escalated']],['metadata','total_escalation_markers',$summary['escalated']]];
+  foreach($filters as $key=>$value)$export[]=['filter',$key,$value??'all'];
+  foreach(['status','priority','owner_type','deadline_state'] as $field)foreach($summary[$field] as $key=>$count)$export[]=[$field,$key,$count];
+  audit_send_csv('audit-action-summary.csv',['dimension','item','value'],$export,$summary['total'],false);
+ }
  $order=" ORDER BY CASE WHEN status IN ('open','in_progress') THEN 0 ELSE 1 END,
  CASE deadline_state WHEN 'overdue' THEN 0 WHEN 'due_soon' THEN 1 ELSE 2 END,
  escalated DESC,CASE priority WHEN 'urgent' THEN 4 WHEN 'high' THEN 3 WHEN 'normal' THEN 2 ELSE 1 END DESC,
  CASE WHEN due_at IS NULL THEN 1 ELSE 0 END,due_at ASC,created_at ASC,id ASC LIMIT ";
  $q=$pdo->prepare('SELECT *'.$scope.$order.(int)$limit);$q->execute($params);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
  $pdo->commit();
+ if($format==='csv'){
+  $export=[];$truncated=$summary['total']>count($rows);
+  foreach($rows as $row)$export[]=[$now,$summary['total'],count($rows),$truncated,audit_csv_id($row['id']),audit_csv_id($row['channel_id']),$row['channel_name'],$row['recommendation_code'],$row['status'],$row['priority'],(int)$row['escalated'],$row['owner_type'],$row['owner_label'],$row['deadline_state'],$row['due_at'],$row['reminder_hours'],$row['created_at'],$row['updated_at']];
+  audit_send_csv('audit-actions.csv',['as_of_utc','matching_total','exported_rows','truncated','action_id','channel_id','channel_name','recommendation_code','status','priority','escalated','owner_type','owner_label','deadline_state','due_at_utc','reminder_hours','created_at','tracker_updated_at'],$export,$summary['total'],$truncated);
+ }
  foreach($rows as &$row){$row['id']=(string)$row['id'];$row['channel_id']=(string)$row['channel_id'];$row['escalated']=(bool)$row['escalated'];}unset($row);
- json_response(['summary'=>$summary,'actions'=>$rows,'as_of_utc'=>$now,'limit'=>$limit,'list_truncated'=>$summary['total']>count($rows),'filters'=>['channel_id'=>$channel,'status'=>$status,'priority'=>$priority,'owner_type'=>$owner,'deadline_state'=>$deadline,'escalated'=>$escalated],'read_only'=>true,'no_automatic_actions'=>true,'note'=>'Self-reported manual review metadata; not verified compliance or publishing approval. Deadline overdue differs from age-based overdue.']);
+ json_response(['summary'=>$summary,'actions'=>$rows,'as_of_utc'=>$now,'limit'=>$limit,'list_truncated'=>$summary['total']>count($rows),'filters'=>$filters,'read_only'=>true,'no_automatic_actions'=>true,'note'=>'Self-reported manual review metadata; not verified compliance or publishing approval. Deadline overdue differs from age-based overdue.']);
 }catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();server_error($e);}
+
