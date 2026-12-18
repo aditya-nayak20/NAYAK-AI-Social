@@ -76,10 +76,32 @@ async function refresh(){
           catch(e){message.textContent=e.message;}
          });section.append(b);
         }
+        if(scene.status==='approved'){
+         const info=document.createElement('p');info.textContent='Image: '+(scene.image_filename||'not generated')+' · '+(scene.image_status||'pending');section.append(info);
+         if(!scene.image_status){
+          const generate=document.createElement('button');generate.type='button';generate.textContent='Generate Scene Image';
+          generate.addEventListener('click',async()=>{if(!confirm('Generate a local image for scene '+scene.scene_number+'? This may take several minutes.'))return;
+           generate.disabled=true;try{const result=await request('orchestrator/scene_image.php',{scene_id:Number(scene.id),action:'generate',confirmation:'GENERATE_SCENE_IMAGE'});message.textContent='Generated '+result.filename+'; inspect local PNG before approving.';viewScenes.click();}
+           catch(e){message.textContent=e.message;generate.disabled=false;}
+          });section.append(generate);
+         }
+         if(scene.image_status==='generated'){
+          const approveImage=document.createElement('button');approveImage.type='button';approveImage.textContent='Approve Inspected Image';
+          approveImage.addEventListener('click',async()=>{if(!confirm('Have you inspected '+scene.image_filename+' on disk and approved its content?'))return;
+           try{await request('orchestrator/scene_image.php',{scene_id:Number(scene.id),action:'approve',confirmation:'APPROVE_SCENE_IMAGE'});message.textContent='Image approved';viewScenes.click();}
+           catch(e){message.textContent=e.message;}
+          });section.append(approveImage);
+         }
+        }
         wrap.append(section);
        }line.append(wrap);
       }catch(e){message.textContent=e.message;}
      });line.append(viewScenes);
+     const stageScenes=document.createElement('button');stageScenes.type='button';stageScenes.textContent='Stage All Approved Scene Images';
+     stageScenes.addEventListener('click',async()=>{if(!confirm('Stage all approved scene images into a pending-review media job?'))return;
+      try{const result=await request('orchestrator/script_to_media.php',{task_id:Number(task.id),use_approved_scenes:true,confirmation:'STAGE_APPROVED_SCRIPT'});message.textContent='Media job #'+result.media_job_id+' staged; separate media approval required.';}
+      catch(e){message.textContent=e.message;}
+     });line.append(stageScenes);
      const stage=document.createElement('button');stage.type='button';stage.textContent='Stage Approved Script to Media';
      stage.addEventListener('click',async()=>{
       const imageText=prompt('Enter existing staged image filenames, comma separated (1–30):');
