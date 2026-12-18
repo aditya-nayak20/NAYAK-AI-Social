@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YouTube Upload Queue | NAYAK</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../dashboard/">Dashboard</a> · <a href="../channels/">Channels</a> · <a href="../video-studio/">Video Studio</a></nav>
+<h1>YouTube Private Upload Queue</h1><p>Only original or licensed videos. Every upload requires manual confirmation. Uploads are <strong>private</strong>; automatic publishing is disabled.</p>
+<form id="queue-form" autocomplete="off">
+<label>Connected YouTube channel<select id="channel" name="channel_id" required><option value="">Loading...</option></select></label>
+<label>Rendered MP4 filename<input name="filename" required pattern="render_[a-f0-9]{20}\.mp4" placeholder="render_0123456789abcdefabcd.mp4"></label>
+<label>YouTube title<input name="title" required maxlength="100"></label>
+<label>Description<textarea name="description" maxlength="5000" rows="4"></textarea></label>
+<label>Local write token<input id="token" name="token" type="password" minlength="24" required autocomplete="off"></label>
+<button type="submit">Add to Review Queue</button>
+</form><p id="message" role="status" aria-live="polite"></p>
+<section><h2>Uploads</h2><p>Review every title and channel before clicking Upload Private.</p><div id="uploads">Loading...</div><button id="refresh" type="button">Refresh Queue</button></section>
+</main><script src="publishing.js"></script></body></html>
