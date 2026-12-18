@@ -79,6 +79,13 @@ async function refresh(){
         if(scene.status==='approved'){
          const info=document.createElement('p');info.textContent='Image: '+(scene.image_filename||'not generated')+' · '+(scene.image_status||'pending');section.append(info);
          if(!scene.image_status){
+          const queue=document.createElement('button');queue.type='button';queue.textContent='Queue Image for Background Worker';
+          queue.addEventListener('click',async()=>{if(!confirm('Queue scene '+scene.scene_number+' for background image generation?'))return;
+           try{await request('orchestrator/scene_image_enqueue.php',{scene_id:Number(scene.id),confirmation:'QUEUE_SCENE_IMAGE'});message.textContent='Scene image queued; Windows worker will generate when running.';}
+           catch(e){message.textContent=e.message;}
+          });section.append(queue);
+         }
+         if(!scene.image_status){
           const generate=document.createElement('button');generate.type='button';generate.textContent='Generate Scene Image';
           generate.addEventListener('click',async()=>{if(!confirm('Generate a local image for scene '+scene.scene_number+'? This may take several minutes.'))return;
            generate.disabled=true;try{const result=await request('orchestrator/scene_image.php',{scene_id:Number(scene.id),action:'generate',confirmation:'GENERATE_SCENE_IMAGE'});message.textContent='Generated '+result.filename+'; inspect local PNG before approving.';viewScenes.click();}
