@@ -7,7 +7,7 @@ async function renderFinalVideoReviews(projectId){
   const heading=document.createElement('h3');heading.textContent='Final video reviews';host.append(heading);
   if(!data.videos.length){const p=document.createElement('p');p.textContent='No rendered videos for this project.';host.append(p);return;}
   for(const video of data.videos){
-   const panel=document.createElement('article');panel.className='card';
+   const panel=document.createElement('article');panel.className='card';panel.dataset.reviewVideoId=String(video.media_job_id);
    const title=document.createElement('h4');title.textContent='Media job #'+video.media_job_id+' · '+(video.decision||'awaiting final review');panel.append(title);
    const file=document.createElement('p');file.textContent='MP4 filename: '+(video.output_filename||'unknown')+' (preview available below; inspect before approval)';panel.append(file);
    const preview=document.createElement('video');preview.controls=true;preview.preload='none';preview.style.maxWidth='100%';preview.style.width='min(100%,480px)';
