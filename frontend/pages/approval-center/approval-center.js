@@ -15,7 +15,19 @@ async function refreshApprovalInbox(){
     const article=document.createElement('article');article.className='card';
     const heading=document.createElement('h3');heading.textContent=(item.channel_name||'Unassigned channel')+' · '+(item.project_title||'Untitled project');
     const detail=document.createElement('p');detail.textContent='Item #'+item.item_id+' · '+item.review_status+' · '+item.submitted_at;
-    article.append(heading,detail);target.append(article);
+    const projectId=Number(item.project_id);
+    if(Number.isSafeInteger(projectId)&&projectId>0){
+     const link=document.createElement('a');
+     const url=new URL('../pipeline-monitor/',window.location.href);
+     url.searchParams.set('project_id',String(projectId));
+     url.searchParams.set('review_kind',kind);
+     url.searchParams.set('review_item_id',String(item.item_id));
+     link.href=url.href;
+     link.textContent='Open project review';
+     link.setAttribute('aria-label','Open '+kind+' review for project '+projectId);
+     article.append(heading,detail,link);
+    }else{article.append(heading,detail);}
+    target.append(article);
    }
   }
   approvalStatus.textContent='Pending items shown (up to 50 per category): '+approvalKinds.map(k=>k+' '+data.counts_returned[k]).join(' · ')+'. Review actions remain in existing dedicated controllers; no auto approval.';
