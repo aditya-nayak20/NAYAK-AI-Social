@@ -1,0 +1,5 @@
+# Phase 38 — OpenRouter AI Content Strategist
+
+The Analytics page now has **Generate AI content strategy** for connected YouTube channels. Clicking it sends an explicit authenticated localhost POST to PHP, which verifies the connected Google channel, retrieves up to 15 locally tracked **public** video titles, views and ages, reads channel niche/language/format, and passes this bounded context to the local FastAPI `/api/agents/strategy` endpoint. FastAPI uses the configured OpenRouter text model to draft five original topic ideas, draft titles, hooks and reasons.
+
+Requires FastAPI running on port 8018, valid APP_WRITE_TOKEN, configured OpenRouter API key and available model quota. This is a **draft** only: not saved as a project, scheduled, approved, uploaded or published. Sample can be empty; the model must state limitations. Views and titles are untrusted contextual evidence, not proof of causal growth. YouTube and OpenRouter API calls may incur usage/quota costs. No new migration. Windows and live integration tests pending.
