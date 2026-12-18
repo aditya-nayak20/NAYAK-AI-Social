@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../config/bootstrap.php';
 require_method('POST');require_write_token();
 try {
  $pdo=db();$pdo->beginTransaction();
- $row=$pdo->query("SELECT * FROM orchestrator_media_jobs WHERE status='approved' ORDER BY id ASC LIMIT 1 FOR UPDATE")->fetch();
+ $row=$pdo->query("SELECT m.* FROM orchestrator_media_jobs m JOIN projects p ON p.id=m.project_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE m.status='approved' AND COALESCE(pc.paused,0)=0 ORDER BY m.id ASC LIMIT 1 FOR UPDATE")->fetch();
  if(!$row){$pdo->commit();json_response(['status'=>'idle']);}
  $id=(int)$row['id'];
  $stmt=$pdo->prepare("UPDATE orchestrator_media_jobs SET status='running' WHERE id=? AND status='approved'");$stmt->execute([$id]);$pdo->commit();
