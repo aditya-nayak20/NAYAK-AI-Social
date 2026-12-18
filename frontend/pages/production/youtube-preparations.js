@@ -1,0 +1,28 @@
+const youtubePrep=document.getElementById('youtube-preparations');
+async function loadYoutubePreparations(){
+ try{
+  const response=await fetch('../../../backend/php/api/orchestrator/youtube_preparations.php',{cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'YouTube preparations unavailable');
+  youtubePrep.replaceChildren();
+  for(const video of data.videos){
+   const card=document.createElement('article');card.className='channel-card';
+   const heading=document.createElement('h3');heading.textContent='#'+video.media_job_id+' · '+video.channel_name;card.append(heading);
+   const info=document.createElement('p');info.textContent='File: '+video.output_filename+' · OAuth '+(Number(video.oauth_connected)?'connected':'not connected')+' · '+(video.status||'not prepared');card.append(info);
+   const title=document.createElement('input');title.placeholder='YouTube title';title.maxLength=100;title.value=video.title||video.project_title||'';card.append(title);
+   const description=document.createElement('textarea');description.placeholder='Description';description.maxLength=5000;description.value=video.description||'';card.append(description);
+   const tags=document.createElement('input');tags.placeholder='Tags separated by commas';tags.value=video.tags_json?JSON.parse(video.tags_json).join(', '):'';card.append(tags);
+   for(const ready of [false,true]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=ready?'Mark Ready for Manual Private Upload':'Save Metadata Draft';
+    btn.disabled=ready&&!Number(video.oauth_connected);
+    btn.addEventListener('click',async()=>{
+     if(!confirm((ready?'Mark metadata ready':'Save metadata draft')+' for '+video.channel_name+'? No upload will occur.'))return;
+     try{await write('youtube_preparations.php',{media_job_id:Number(video.media_job_id),title:title.value,description:description.value,tags:tags.value.split(',').map(x=>x.trim()).filter(Boolean),ready,confirmation:'SAVE_PRIVATE_YOUTUBE_PREPARATION'});await loadYoutubePreparations();}
+     catch(e){document.getElementById('status').textContent=e.message;}
+    });card.append(btn);
+   }
+   youtubePrep.append(card);
+  }
+  if(!data.videos.length)youtubePrep.textContent='No final-approved rendered YouTube videos.';
+ }catch(e){youtubePrep.textContent='Error: '+e.message;}
+}
+document.getElementById('refresh').addEventListener('click',loadYoutubePreparations);loadYoutubePreparations();
