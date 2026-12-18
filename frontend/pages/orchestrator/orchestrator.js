@@ -13,6 +13,15 @@ async function refresh(){
   if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
   for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);
    if(task.status==='awaiting_review'&&['script','seo'].includes(task.agent)){
+    const revise=document.createElement('button');revise.type='button';revise.textContent='Revise Rejected Draft';
+    revise.addEventListener('click',async()=>{
+     const feedback=prompt('Only rejected quality reviews can be revised. Enter concrete correction feedback:');
+     if(!feedback||!feedback.trim())return;
+     if(!confirm('Queue one revised draft for task #'+task.id+'?'))return;
+     try{const result=await request('orchestrator/quality_revise.php',{task_id:Number(task.id),feedback:feedback.trim(),confirmation:'REVISE_REJECTED'});
+      message.textContent='Revision task #'+result.revision_task_id+' queued.';await refresh();
+     }catch(e){message.textContent='Revision unavailable: '+e.message;}
+    });line.append(revise);
     const scan=document.createElement('button');scan.type='button';scan.textContent='Quality Scan';
     scan.addEventListener('click',async()=>{scan.disabled=true;try{
      const data=await request('orchestrator/quality.php',{task_id:Number(task.id)});
