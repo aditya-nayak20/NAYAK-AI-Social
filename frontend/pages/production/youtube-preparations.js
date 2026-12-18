@@ -34,6 +34,21 @@ async function loadYoutubePreparations(){
      finally{upload.disabled=false;}
     });card.append(upload);
    }
+   if(video.status==='ready'&&Number(video.oauth_connected)===1){
+    const note=document.createElement('p');note.textContent='Private upload is disabled unless ENABLE_YOUTUBE_UPLOAD=1. This action contacts Google and consumes quota.';card.append(note);
+    const channelConfirm=document.createElement('input');channelConfirm.placeholder='Type exact Google channel ID: '+video.external_id;card.append(channelConfirm);
+    const upload=document.createElement('button');upload.type='button';upload.textContent='Upload PRIVATE to YouTube (Manual)';
+    upload.addEventListener('click',async()=>{
+     if(channelConfirm.value.trim()!==video.external_id){document.getElementById('status').textContent='Exact Google channel ID required';return;}
+     if(!confirm('Really upload video #'+video.media_job_id+' as PRIVATE to '+video.channel_name+'? This is a real external upload.'))return;
+     upload.disabled=true;
+     try{
+      const result=await write('youtube_private_upload.php',{media_job_id:Number(video.media_job_id),confirmation:'UPLOAD_PRIVATE_VIDEO_'+video.media_job_id});
+      document.getElementById('status').textContent='Private upload result: '+result.status+' · '+(result.youtube_video_id||'');
+     }catch(e){document.getElementById('status').textContent=e.message;}
+     finally{upload.disabled=false;}
+    });card.append(upload);
+   }
    youtubePrep.append(card);
   }
   if(!data.videos.length)youtubePrep.textContent='No final-approved rendered YouTube videos.';
