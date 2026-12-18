@@ -32,4 +32,4 @@ try{
  $q=$pdo->prepare('INSERT INTO channel_strategy_pipeline_runs(idea_id,project_id,planner_task_id) VALUES(?,?,?)');
  $q->execute([$idea,$row['project_id'],$task]);$pdo->commit();
  json_response(['idea_id'=>$idea,'project_id'=>(int)$row['project_id'],'planner_task_id'=>$task,'status'=>'queued','format'=>$format,'publishing_enabled'=>false],201);
-}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();server_error($e);}
+}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();if($e instanceof DomainException && $e->getMessage()==='CHANNEL_QUEUE_CAPACITY_REACHED')json_response(['error'=>'Channel queue is at capacity; retry after queued tasks complete','code'=>'CHANNEL_QUEUE_CAPACITY_REACHED'],409);server_error($e);}
