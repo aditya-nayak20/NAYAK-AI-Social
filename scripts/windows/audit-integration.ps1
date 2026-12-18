@@ -1,0 +1,37 @@
+# Phase 67 — read-only integrated audit runner. Does not install, migrate, enqueue or upload.
+param(
+ [string]$BaseUrl = 'http://127.0.0.1/NAYAK_AI_Social',
+ [string]$OutputPath = ''
+)
+$ErrorActionPreference='Stop'
+$root=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if($BaseUrl -notmatch '^http://(127\.0\.0\.1|localhost)(:\d{1,5})?(/|$)'){throw 'BaseUrl must be localhost HTTP'}
+if($OutputPath -eq ''){$OutputPath=Join-Path $root 'audit-results.json'}
+$results=New-Object System.Collections.Generic.List[object]
+function Add-Result([string]$Name,[bool]$Passed,[string]$Detail){
+ $results.Add([pscustomobject]@{name=$Name;passed=$Passed;detail=$Detail})
+ Write-Host ('['+$(if($Passed){'PASS'}else{'FAIL'})+'] '+$Name+' — '+$Detail)
+}
+function Test-Get([string]$Name,[string]$Url,[scriptblock]$Validate){
+ try{
+  $data=Invoke-RestMethod -Method GET -Uri $Url -TimeoutSec 10 -ErrorAction Stop
+  Add-Result $Name ([bool](& $Validate $data)) 'Local GET response inspected'
+ }catch{Add-Result $Name $false $_.Exception.Message}
+}
+$base=$BaseUrl.TrimEnd('/')
+$static=Join-Path $PSScriptRoot 'audit-code.ps1'
+try{
+ & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $static -Root $root
+ Add-Result 'PHP Python JS static audit' ($LASTEXITCODE -eq 0) ('Exit code '+$LASTEXITCODE)
+}catch{Add-Result 'PHP Python JS static audit' $false $_.Exception.Message}
+Test-Get 'FastAPI health' 'http://127.0.0.1:8018/health' {param($x) $x.status -eq 'ok' -and $x.publishing_enabled -eq $false}
+Test-Get 'PHP diagnostics' "$base/backend/php/api/orchestrator/system_diagnostics.php" {param($x) $null -ne $x.checks -and $x.read_only -eq $true}
+Test-Get 'Worker health' "$base/backend/php/api/orchestrator/worker_health.php" {param($x) $null -ne $x.workers -and $x.read_only -eq $true}
+Test-Get 'Pipeline monitor' "$base/backend/php/api/orchestrator/pipeline_monitor.php" {param($x) $null -ne $x.channels -and $x.read_only -eq $true}
+Test-Get 'Recovery overview' "$base/backend/php/api/orchestrator/pipeline_recovery.php" {param($x) $null -ne $x.summary -and $x.automatic_recovery -eq $false}
+$failed=@($results|Where-Object {-not $_.passed}).Count
+$report=[ordered]@{generated_at=(Get-Date).ToString('o');scope='read_only_static_and_local_get';passed=($results.Count-$failed);failed=$failed;checks=@($results)}
+$report|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $OutputPath -Encoding UTF8
+Write-Host "Audit report: $OutputPath"
+Write-Host "Passed: $($results.Count-$failed) / $($results.Count)"
+if($failed){exit 1};exit 0
