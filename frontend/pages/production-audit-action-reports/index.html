@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Reports | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"><link rel="stylesheet" href="../production-audit-action-management/management.css"></head>
+<body><main class="management"><nav class="management-nav"><a href="../production-audit-action-management/">Unified Management</a><a href="../production-audit-risk-actions/">Manual Tracker</a></nav>
+<h1>Audit Action Reports &amp; Exports</h1>
+<form id="report-filters" class="management-filters">
+<div><label for="report-channel">Channel ID (optional)</label><input id="report-channel" type="number" min="1" step="1" placeholder="All channels"></div>
+<div><label for="report-status">Status</label><select id="report-status"><option value="all">All</option><option value="pending">Pending</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="dismissed">Dismissed</option></select></div>
+<div><label for="report-priority">Priority</label><select id="report-priority"><option value="all">All</option><option>low</option><option>normal</option><option>high</option><option>urgent</option></select></div>
+<div><label for="report-owner">Responsibility</label><select id="report-owner"><option value="all">All</option><option value="unassigned">Unassigned</option><option value="team">Team</option><option value="agent">AI agent</option></select></div>
+<div><label for="report-deadline">Deadline state</label><select id="report-deadline"><option value="all">All</option><option value="overdue">Overdue</option><option value="due_soon">Due soon</option><option value="scheduled">Scheduled</option><option value="unscheduled">No deadline</option><option value="closed">Closed</option></select></div>
+<div><label for="report-escalated">Escalation</label><select id="report-escalated"><option value="all">All</option><option value="1">Escalated</option><option value="0">Not escalated</option></select></div>
+<button type="submit">Generate report</button></form>
+<label for="report-export-limit">Maximum exported action rows</label><select id="report-export-limit"><option>200</option><option selected>1000</option><option>2000</option></select>
+<div class="management-links"><button id="report-download" type="button" disabled>Export actions CSV</button><button id="report-summary-download" type="button" disabled>Export statistics CSV</button></div>
+<p id="report-message" role="status" aria-live="polite"></p>
+<p id="report-note"></p><div id="report-summary" class="management-summary" aria-label="Report statistics"></div>
+<h2>Action preview (up to 50)</h2><div id="report-preview" class="management-results"></div>
+</main><script src="reports.js"></script></body></html>
