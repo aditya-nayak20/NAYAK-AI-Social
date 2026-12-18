@@ -1,0 +1,8 @@
+.analytics-scroll{overflow-x:auto;margin-bottom:24px}
+.analytics-table{width:100%;border-collapse:collapse;font-size:.95rem}
+.analytics-table th,.analytics-table td{padding:10px 12px;text-align:left;border-bottom:1px solid #8291a655;white-space:nowrap}
+.analytics-table td:not(:first-child),.analytics-table th:not(:first-child){font-variant-numeric:tabular-nums}
+.analytics-table caption{text-align:left;padding:8px 0}
+.analytics-bar{height:8px;border-radius:5px;background:#2563eb;min-width:2px;max-width:100%;margin-top:4px}
+.analytics-bar-out{background:#0d9488}
+.analytics-flow-cell{min-width:94px}
