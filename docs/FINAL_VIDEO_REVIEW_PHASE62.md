@@ -1,0 +1,5 @@
+# Phase 62 — Final Video Review Controller
+
+The Pipeline Monitor now displays project-scoped rendered MP4 job records through `project_video_reviews.php?project_id=...`. Each video shows its stored output filename and any recorded final decision. A human can approve or reject a previously unreviewed rendered video via the existing authenticated `video_reviews.php` endpoint, with explicit confirmation and local `APP_WRITE_TOKEN`. Rejections require notes; decisions are one-time and protected by database checks. A final approval only enables the existing separate manual publishing preparation workflow; it does not upload or publish anything.
+
+**Limitations:** The controller displays the MP4 filename but does not stream or verify video playback. Users must inspect the actual video before approving. Requires existing migration `016_video_final_reviews.sql`. No new migration. Windows live testing pending. Browser token prompts are development-only and should be replaced by secure admin authentication before public deployment.
