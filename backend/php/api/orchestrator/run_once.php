@@ -91,6 +91,7 @@ try {
    $event=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'failed','Task failed')");
    $event->execute([$id]);
   }
+  if($stmt->rowCount()!==1)json_response(['task_id'=>$id,'status'=>'ownership_lost','message'=>'Task changed or was quarantined; stale worker cannot overwrite result','publishing_enabled'=>false],409);
   json_response(['task_id'=>$id,'status'=>'failed'],500);
  }
 } catch(Throwable $e) {
