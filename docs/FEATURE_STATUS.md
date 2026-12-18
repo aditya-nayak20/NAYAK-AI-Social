@@ -6,12 +6,13 @@
 - FastAPI health, review-first plan endpoint, OpenRouter free-model text draft endpoint.
 - Video Studio UI with Plan Video, Generate AI Script, language selector, result copy, loading/error handling.
 - Local FFmpeg single-still video renderer and authenticated multi-image slideshow rendering API. See docs/VIDEO_RENDERING.md.
+- Video Studio render controls, Windows installed-voice narration, burned-in captions, and token-protected MP4 download.
 - Dashboard stats and channel viewer.
 - Schema migration and basic pipeline tests.
 
 ## Not yet implemented
 - Authentication, channel OAuth and channel creation UI.
-- Full 12-agent execution, AI image/voice generation, captions and advanced multi-scene editing.
+- Full 12-agent execution, generative video/image providers and advanced multi-scene editing.
 - Publishing, scheduling, retry queues and platform analytics.
 - Production-grade authentication, rate limiting and public deployment.
 
