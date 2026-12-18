@@ -53,7 +53,7 @@ check("Safety: localhost + token-gated history write",[
  "backend/php/api/orchestrator/channel_health_history.php"],
  ["require_local_request()","require_write_token()"])
 check("Safety: manual private upload gate",[
- "backend/php/api/youtube/upload_private.php"],[])
+ "backend/php/api/publishing/youtube_upload.php"],[])
 report={"generated_at":datetime.now(timezone.utc).isoformat(),
         "scope":"static_file_and_contract_inventory_only",
         "passed":sum(x["passed"] for x in checks),"total":len(checks),
