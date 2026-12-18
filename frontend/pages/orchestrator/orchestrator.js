@@ -12,6 +12,21 @@ async function refresh(){
   tasks.replaceChildren();
   if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
   for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);
+   if(task.status==='awaiting_review'&&['script','seo'].includes(task.agent)){
+    const scan=document.createElement('button');scan.type='button';scan.textContent='Quality Scan';
+    scan.addEventListener('click',async()=>{scan.disabled=true;try{
+     const data=await request('orchestrator/quality.php',{task_id:Number(task.id)});
+     const pre=document.createElement('pre');pre.textContent=JSON.stringify(data.report,null,2);line.append(pre);
+     const approve=document.createElement('button');approve.textContent='Approve Quality';
+     const reject=document.createElement('button');reject.textContent='Reject Quality';
+     for(const [button,decision] of [[approve,'approved'],[reject,'rejected']]){
+      button.addEventListener('click',async()=>{if(!confirm('Record human quality decision: '+decision+'? This does not publish.'))return;
+       try{await request('orchestrator/quality_decision.php',{task_id:Number(task.id),decision,confirmation:'REVIEW_QUALITY'});message.textContent='Quality '+decision+' for task #'+task.id;approve.disabled=true;reject.disabled=true;}
+       catch(e){message.textContent=e.message;}
+      });line.append(button);
+     }
+    }catch(e){message.textContent=e.message;scan.disabled=false;}});line.append(scan);
+   }
    if(task.status==='failed'){
     const retry=document.createElement('button');retry.type='button';retry.textContent='Retry Failed Task';
     retry.addEventListener('click',async()=>{
