@@ -3,9 +3,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
 require_method('POST');require_write_token();$d=request_json();
 $id=filter_var($d['task_id']??null,FILTER_VALIDATE_INT);
-$images=$d['images']??[];$captions=$d['captions']??[];
+$fromScenes=($d['use_approved_scenes']??false)===true;
+$images=$fromScenes?[]:($d['images']??[]);$captions=$fromScenes?[]:($d['captions']??[]);
 $confirmation=$d['confirmation']??'';
-if(!$id||$id<1||$confirmation!=='STAGE_APPROVED_SCRIPT'||!is_array($images)||!array_is_list($images)||count($images)<1||count($images)>30||!is_array($captions)||!array_is_list($captions)||count($captions)>30||($captions&&count($captions)!==count($images)))json_response(['error'=>'Approved script, staged images and explicit confirmation required'],422);
+if(!$id||$id<1||$confirmation!=='STAGE_APPROVED_SCRIPT'||!is_array($images)||!array_is_list($images)||(!$fromScenes&&count($images)<1)||count($images)>30||!is_array($captions)||!array_is_list($captions)||count($captions)>30||($captions&&count($captions)!==count($images)))json_response(['error'=>'Approved script, staged images and explicit confirmation required'],422);
 foreach($images as $image)if(!is_string($image)||!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/D',$image))json_response(['error'=>'Invalid staged image filename'],422);
 foreach($captions as $caption)if(!is_string($caption)||mb_strlen($caption)>180)json_response(['error'=>'Invalid caption'],422);
 try{
@@ -15,6 +16,15 @@ try{
  if(!$task||$task['quality_status']!=='approved'){$pdo->rollBack();json_response(['error'=>'Script must have explicit approved quality review'],409);}
  $existing=$pdo->prepare('SELECT media_job_id FROM orchestrator_script_media_links WHERE script_task_id=?');$existing->execute([$id]);
  if($existing->fetch()){$pdo->rollBack();json_response(['error'=>'Script already staged for media production'],409);}
+ if($fromScenes){
+  $sceneStmt=$pdo->prepare("SELECT s.id,s.status AS scene_status,i.status AS image_status,i.filename FROM orchestrator_script_scenes s LEFT JOIN orchestrator_scene_images i ON i.scene_id=s.id WHERE s.script_task_id=? ORDER BY s.scene_number");
+  $sceneStmt->execute([$id]);$sceneRows=$sceneStmt->fetchAll();
+  if(!$sceneRows||count($sceneRows)>30){$pdo->rollBack();json_response(['error'=>'Scene plan required'],409);}
+  foreach($sceneRows as $scene){
+   if($scene['scene_status']!=='approved'||$scene['image_status']!=='approved'||!is_string($scene['filename'])||!preg_match('/^ai_[a-f0-9]{24}\\.png$/D',$scene['filename'])){$pdo->rollBack();json_response(['error'=>'Every scene and image must be approved'],409);}
+   $images[]=$scene['filename'];
+  }
+ }
  $result=json_decode($task['result_json']??'',true);
  $narration=$result['draft']??null;
  if(!is_string($narration)||trim($narration)===''||mb_strlen($narration)>3000){$pdo->rollBack();json_response(['error'=>'Script exceeds media narration limit (3000 characters) or is empty; edit script before staging'],422);}
