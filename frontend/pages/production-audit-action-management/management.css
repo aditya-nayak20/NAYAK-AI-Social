@@ -1,0 +1,14 @@
+.management{max-width:1200px;margin:0 auto;padding:clamp(12px,3vw,32px)}
+.management-nav,.management-links{display:flex;flex-wrap:wrap;gap:12px}
+.management-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;align-items:end;margin:20px 0}
+.management-filters label{display:block;margin-bottom:5px}
+.management-filters input,.management-filters select,.management-filters button{width:100%;box-sizing:border-box;min-height:40px}
+.management-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.management-results{display:grid;gap:12px}
+.management-panel,.management-action{border:1px solid #8291a655;border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.management-panel h3,.management-action h3{margin-top:0}
+.management-number{font-size:1.5rem;font-weight:700}
+.management-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:12px 0}
+.management-meta p{margin:0}
+.management-links a{display:inline-block;padding:6px 0}
+.management-urgent{border-inline-start:4px solid #d97706}
