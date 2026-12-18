@@ -9,7 +9,21 @@ async function renderFinalVideoReviews(projectId){
   for(const video of data.videos){
    const panel=document.createElement('article');panel.className='card';
    const title=document.createElement('h4');title.textContent='Media job #'+video.media_job_id+' · '+(video.decision||'awaiting final review');panel.append(title);
-   const file=document.createElement('p');file.textContent='MP4 filename: '+(video.output_filename||'unknown')+' (filename only; verify playback separately)';panel.append(file);
+   const file=document.createElement('p');file.textContent='MP4 filename: '+(video.output_filename||'unknown')+' (preview available below; inspect before approval)';panel.append(file);
+   const preview=document.createElement('video');preview.controls=true;preview.preload='none';preview.style.maxWidth='100%';preview.style.width='min(100%,480px)';
+   preview.src='../../../backend/php/api/orchestrator/video_preview.php?media_job_id='+encodeURIComponent(video.media_job_id);
+   panel.append(preview);
+   const verify=document.createElement('button');verify.type='button';verify.textContent='Verify MP4 metadata';
+   const verification=document.createElement('p');verification.textContent='Verification not run. Watch the video before approval.';
+   verify.addEventListener('click',async()=>{
+    verification.textContent='Checking MP4 with ffprobe...';
+    try{
+     const response=await fetch('../../../backend/php/api/orchestrator/video_verify.php?media_job_id='+encodeURIComponent(video.media_job_id),{cache:'no-store'});
+     const meta=await response.json();
+     if(!response.ok)throw Error(meta.error||'Verification failed');
+     verification.textContent=(meta.valid?'Metadata valid':'Metadata invalid')+' · '+meta.duration_seconds+'s · '+meta.width+'×'+meta.height+' · '+meta.video_codec+' · Audio: '+(meta.has_audio?'yes':'no')+'. Watch the full video before approving.';
+    }catch(error){verification.textContent='Verification unavailable: '+error.message;}
+   });panel.append(verify,verification);
    if(video.decision){const note=document.createElement('p');note.textContent='Decision: '+video.decision+(video.notes?' · Notes: '+video.notes:'');panel.append(note);}
    else{
     const label=document.createElement('label');label.textContent='Review notes (required for rejection; max 1000 characters)';panel.append(label);
