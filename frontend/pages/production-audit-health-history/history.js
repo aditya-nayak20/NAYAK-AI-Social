@@ -26,7 +26,7 @@ async function recordAuditSnapshot(){
  const token=prompt('Enter local API write token:');if(!token)return;
  statusNode.textContent='Recording manual snapshot...';
  try{
-  const response=await fetch('../../../backend/php/api/orchestrator/production_audit_health_history.php',{method:'POST',headers:{'Content-Type':'application/json','X-Write-Token':token},body:JSON.stringify({limit:Number(document.getElementById('history-sample').value),confirmation:'RECORD_AUDIT_HEALTH_SNAPSHOT'})});
+  const response=await fetch('../../../backend/php/api/orchestrator/production_audit_health_history.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({limit:Number(document.getElementById('history-sample').value),confirmation:'RECORD_AUDIT_HEALTH_SNAPSHOT'})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'Snapshot failed');
   statusNode.textContent='Snapshot recorded for '+data.recorded+' channels.';await loadAuditHistory();
  }catch(e){statusNode.textContent='Snapshot not confirmed: '+e.message;}
