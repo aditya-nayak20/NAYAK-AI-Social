@@ -9,7 +9,7 @@ async function loadAgentPolicies(){
   for(const p of d.policies){
    const card=document.createElement('article');card.className='card';
    const h=document.createElement('h3');h.textContent=p.name+' (#'+p.channel_id+')';
-   const stats=document.createElement('p');stats.textContent='Queued '+p.queued+'/'+p.max_queued+' (advisory) · Running '+p.running+'/'+p.max_running+(p.queue_over_limit?' · Capacity warning':'');
+   const stats=document.createElement('p');stats.textContent='Queued '+p.queued+'/'+p.max_queued+' (enforced for app queue writers) · Running '+p.running+'/'+p.max_running+(p.queue_over_limit?' · Capacity warning':'');
    const label=document.createElement('label');label.textContent='Priority ';
    const priority=document.createElement('select');
    for(const name of ['high','normal','low']){const o=document.createElement('option');o.value=name;o.textContent=name;if(name===p.priority)o.selected=true;priority.append(o);}
@@ -29,7 +29,7 @@ async function loadAgentPolicies(){
    });
    card.append(h,stats,label,running,queued,save);policyArea.append(card);
   }
-  policyStatus.textContent='Priority affects task selection. Queue capacity is advisory only; no enqueue blocking.';
+  policyStatus.textContent='Priority affects task selection. Queue capacity blocks supported application queue writers once full.';
  }catch(e){policyStatus.textContent='Policy error: '+e.message;}
 }
 document.getElementById('refresh-channel-agent-policies').addEventListener('click',loadAgentPolicies);
