@@ -7,7 +7,6 @@ try{
  $channel=filter_var($_GET['channel_id']??null,FILTER_VALIDATE_INT);
  if(isset($_GET['channel_id'])&&(!$channel||$channel<1))json_response(['error'=>'Invalid channel_id'],422);
  $params=[];$where='';
- if($channel){$where=' WHERE c.id=?';$params[]=$channel;}
  $q=$pdo->prepare("SELECT c.id AS channel_id,c.name AS channel_name,c.platform,COALESCE(pc.paused,0) AS paused,COUNT(DISTINCT r.idea_id) AS pipelines,COUNT(DISTINCT t.id) AS tasks,COUNT(DISTINCT CASE WHEN t.status='queued' THEN t.id END) AS queued,COUNT(DISTINCT CASE WHEN t.status='running' THEN t.id END) AS running,COUNT(DISTINCT CASE WHEN t.status='awaiting_review' THEN t.id END) AS awaiting_review,COUNT(DISTINCT CASE WHEN t.status='failed' THEN t.id END) AS failed FROM channels c LEFT JOIN channel_production_controls pc ON pc.channel_id=c.id LEFT JOIN channel_strategy_pipeline_runs r ON r.project_id IN (SELECT id FROM projects WHERE channel_id=c.id) LEFT JOIN orchestrator_tasks t ON t.project_id=r.project_id".$where." GROUP BY c.id,c.name,c.platform,pc.paused ORDER BY c.id");
  $q->execute($params);$summary=$q->fetchAll();
  $params=[];$where='';
