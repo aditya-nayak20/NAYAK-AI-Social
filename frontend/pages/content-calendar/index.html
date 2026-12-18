@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Content Calendar | NAYAK</title><link rel="stylesheet" href="../../assets/css/app.css"></head><body><main>
+<nav><a href="../dashboard/">Dashboard</a> · <a href="../channels/">Channels</a> · <a href="../projects/">Projects</a></nav>
+<h1>Content Calendar</h1><p>Plan a future publishing slot. All jobs remain <strong>pending review</strong>; no automatic uploads are performed.</p>
+<form id="calendar-form" autocomplete="off">
+<label>Draft project<select name="project_id" id="project-picker" required><option value="">Loading projects...</option></select></label>
+<label>Platform<select name="platform"><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option></select></label>
+<label>Local date and time<input type="datetime-local" name="local_time" required></label>
+<label>Local write token<input type="password" name="token" minlength="24" required autocomplete="off"></label>
+<button type="submit">Save Planned Slot</button>
+</form><p id="message" role="status" aria-live="polite"></p><h2>Planned Queue</h2><div id="jobs">Loading...</div><button type="button" id="refresh">Refresh</button>
+</main><script src="calendar.js"></script></body></html>
