@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
 require_once __DIR__ . '/../../services/ai_agents.php';
+require_once __DIR__ . '/../../services/quality_agent.php';
 require_method('POST');
 require_write_token();
 try {
@@ -21,15 +22,18 @@ try {
   $profile=['niche'=>$profile['niche']?:'General','language'=>$profile['language']?:'Hindi',
    'content_instructions'=>$profile['content_instructions']?:'',
    'voice_language'=>$profile['voice_language']?:'hi','scene_seconds'=>$profile['scene_seconds']?:5];
+  $revisionStmt=$pdo->prepare('SELECT feedback FROM orchestrator_quality_revisions WHERE revision_task_id=?');
+  $revisionStmt->execute([$id]);
+  $revisionFeedback=(string)($revisionStmt->fetchColumn()?:'');
   $next=null;
   if ($agent==='planner') {
    $result=['topic'=>$topic,'format'=>$format,'outline'=>['Hook','Key points','Conclusion'],'note'=>'Research and verify claims before publishing','channel_profile'=>$profile];
    $next='script';
   } elseif ($agent==='script') {
-   $result=generate_agent_draft('script',$topic,$format,$profile);
+   $result=generate_agent_draft('script',$topic,$format,$profile,$revisionFeedback);
    $next='seo';
   } elseif ($agent==='seo') {
-   $result=generate_agent_draft('seo',$topic,$format,$profile);
+   $result=generate_agent_draft('seo',$topic,$format,$profile,$revisionFeedback);
   } else { throw new RuntimeException('Agent execution is not available'); }
   $pdo->beginTransaction();
   $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL WHERE id=? AND status='running'");
@@ -37,6 +41,13 @@ try {
   if ($stmt->rowCount()!==1) throw new RuntimeException('Task status changed during execution');
   $event=$pdo->prepare('INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,?,?)');
   $event->execute([$id,'completed',$agent.' draft completed; review required']);
+  $quality=null;
+  if(in_array($agent,['script','seo'],true)){
+   $quality=quality_check($agent,(string)($result['draft']??''));
+   $saveQuality=$pdo->prepare("INSERT INTO orchestrator_quality_reviews(task_id,status,score,warnings_json) VALUES(?,'needs_review',?,?)");
+   $saveQuality->execute([$id,$quality['score'],json_encode($quality['warnings'],JSON_THROW_ON_ERROR)]);
+   $event->execute([$id,'quality_checked','Automatic heuristic scan completed; human review required']);
+  }
   $nextId=null;
   if ($next!==null) {
    $insert=$pdo->prepare('INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,?,?,?)');
@@ -46,7 +57,7 @@ try {
   }
   $pdo->commit();
   json_response(['task_id'=>$id,'agent'=>$agent,'status'=>'awaiting_review','result'=>$result,
-   'next_agent'=>$next,'next_task_id'=>$nextId,'publishing_enabled'=>false]);
+   'next_agent'=>$next,'next_task_id'=>$nextId,'quality'=>$quality,'publishing_enabled'=>false]);
  } catch(Throwable $e) {
   if ($pdo->inTransaction()) $pdo->rollBack();
   error_log('[NAYAK Orchestrator] '.$e->getMessage());
