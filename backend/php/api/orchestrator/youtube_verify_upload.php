@@ -13,6 +13,8 @@ try{
  if(!hash_equals((string)$row['external_id'],(string)$row['google_channel_id']))json_response(['error'=>'Connected channel mismatch'],409);
  $tokens=youtube_decrypt($row['token_ciphertext']);$access=(string)($tokens['access_token']??'');
  if($access==='')json_response(['error'=>'Refresh YouTube OAuth token first'],409);
+ $identity=youtube_http('https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&maxResults=1',[],$access);
+ if(!hash_equals((string)$row['external_id'],(string)($identity['items'][0]['id']??'')))json_response(['error'=>'OAuth account does not own target channel'],409);
  $url='https://www.googleapis.com/youtube/v3/videos?'.http_build_query(['part'=>'snippet,status,processingDetails','id'=>$row['youtube_video_id']]);
  $response=youtube_http($url,[],$access);$video=$response['items'][0]??null;
  if(!is_array($video))json_response(['media_job_id'=>$id,'verification'=>'not_visible','note'=>'Not visible through current OAuth token; do not assume deleted or safe to retry'],200);
