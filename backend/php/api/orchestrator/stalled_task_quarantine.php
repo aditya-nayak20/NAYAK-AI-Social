@@ -27,7 +27,7 @@ try{
  $age->execute([$id]);if((int)$age->fetchColumn()<30){
   $pdo->rollBack();json_response(['error'=>'Task is no longer at least 30 minutes old'],409);
  }
- $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='failed',attempts=max_attempts,error_message='Quarantined after operator investigation; do not retry' WHERE id=? AND status='running' AND updated_at=?");
+ $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='failed',attempts=max_attempts,execution_token=NULL,error_message='Quarantined after operator investigation; do not retry' WHERE id=? AND status='running' AND updated_at=?");
  $stmt->execute([$id,$task['updated_at']]);
  if($stmt->rowCount()!==1){$pdo->rollBack();json_response(['error'=>'Task changed during investigation'],409);}
  $event=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'failed',?)");
