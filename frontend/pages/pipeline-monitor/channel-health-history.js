@@ -25,7 +25,7 @@ async function recordChannelHealthSnapshot(){
  healthHistoryStatus.textContent='Recording snapshot...';
  try{
   const res=await fetch('../../../backend/php/api/orchestrator/channel_health_history.php',{
-   method:'POST',headers:{'Content-Type':'application/json','X-APP-WRITE-TOKEN':token},
+   method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},
    body:JSON.stringify({days:Number(healthHistoryDays.value),confirmation:'RECORD_CHANNEL_HEALTH_SNAPSHOT'})
   });
   const data=await res.json();if(!res.ok)throw Error(data.error||'Snapshot failed');
