@@ -11,7 +11,17 @@ async function refresh(){
   for(const p of projects.projects)picker.add(new Option('#'+p.id+' '+p.title,String(p.id)));picker.value=selected;
   tasks.replaceChildren();
   if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
-  for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);}
+  for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);
+   if(task.status==='failed'){
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Retry Failed Task';
+    retry.addEventListener('click',async()=>{
+     if(!window.confirm('Requeue failed task #'+task.id+'? Retry limits apply.'))return;
+     retry.disabled=true;
+     try{const result=await request('orchestrator/retry.php',{task_id:Number(task.id),confirmation:'RETRY_TASK'});message.textContent='Task #'+result.task_id+' requeued. Run Next Task to execute.';await refresh();}
+     catch(error){message.textContent='Retry failed: '+error.message;retry.disabled=false;}
+    });line.append(retry);
+   }
+  }
  }catch(error){tasks.textContent='Error: '+error.message+' (migration 005 required)';}
 }
 form.addEventListener('submit',async event=>{
