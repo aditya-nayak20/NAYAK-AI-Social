@@ -13,6 +13,19 @@ async function refresh(){
   if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
   for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);
    if(task.status==='awaiting_review'&&['script','seo'].includes(task.agent)){
+    if(task.agent==='script'){
+     const stage=document.createElement('button');stage.type='button';stage.textContent='Stage Approved Script to Media';
+     stage.addEventListener('click',async()=>{
+      const imageText=prompt('Enter existing staged image filenames, comma separated (1–30):');
+      if(!imageText)return;
+      const images=imageText.split(',').map(x=>x.trim()).filter(Boolean);
+      if(!images.length||images.length>30){message.textContent='Select 1–30 image filenames';return;}
+      if(!confirm('Stage approved script #'+task.id+' as a pending-review media job?'))return;
+      try{const result=await request('orchestrator/script_to_media.php',{task_id:Number(task.id),images,captions:[],confirmation:'STAGE_APPROVED_SCRIPT'});
+       message.textContent='Media job #'+result.media_job_id+' staged pending separate media approval.';
+      }catch(e){message.textContent='Media staging unavailable: '+e.message;}
+     });line.append(stage);
+    }
     const revise=document.createElement('button');revise.type='button';revise.textContent='Revise Rejected Draft';
     revise.addEventListener('click',async()=>{
      const feedback=prompt('Only rejected quality reviews can be revised. Enter concrete correction feedback:');
