@@ -19,7 +19,7 @@ def probe(php,hold,timeout):
         raw=p.stdout.strip() if p.returncode==0 else p.stderr.strip()
         try: detail=json.loads(raw)
         except (ValueError,TypeError): detail={"status":"error","message":"Invalid probe response"}
-        return {"ok":p.returncode==0 and detail.get("status")=="ok" and detail.get("rolled_back") is True,
+        return {"ok":p.returncode==0 and detail.get("status")=="ok" and detail.get("transaction_committed") is True and detail.get("read_only") is True,
                 "wall_ms":round((time.monotonic()-started)*1000,2),"detail":detail}
     except (subprocess.TimeoutExpired,OSError) as e:
         return {"ok":False,"detail":{"status":"error","message":type(e).__name__}}
