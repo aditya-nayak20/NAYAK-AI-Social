@@ -22,6 +22,24 @@ async function loadChannels(){
          window.location.assign(result.authorization_url);
        }catch(error){message.textContent='Error: '+error.message;button.disabled=false;}
      });list.append(button);
+     if(Number(channel.enabled)){
+       for(const operation of ['refresh','disconnect']){
+         const control=document.createElement('button');control.type='button';
+         control.textContent=operation==='refresh'?'Refresh Token':'Disconnect';
+         control.addEventListener('click',async()=>{
+           const token=form.querySelector('[name=token]').value;
+           if(token.length<24){message.textContent='Enter your local write token first.';return;}
+           if(operation==='disconnect'&&!window.confirm('Disconnect this YouTube channel and delete its stored tokens?'))return;
+           control.disabled=true;message.textContent=operation==='refresh'?'Refreshing token...':'Disconnecting...';
+           try{
+             const response=await fetch('../../../backend/php/api/channels/youtube_'+operation+'.php',{
+               method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({channel_id:Number(channel.id)})});
+             const result=await response.json();if(!response.ok)throw Error(result.error||'Operation failed');
+             await loadChannels();message.textContent=result.note||'YouTube token refreshed.';
+           }catch(error){message.textContent='Error: '+error.message;}finally{control.disabled=false;}
+         });list.append(control);
+       }
+     }
    }
   }
  }catch(error){list.textContent='Error: '+error.message;}
