@@ -26,7 +26,26 @@ async function loadStalledTaskTriage(){
      await loadStalledTaskTriage();
     }catch(error){triageStatus.textContent='Error: '+error.message;button.disabled=false;}
    });
-   card.append(heading,info,choice,notes,button);triageList.append(card);
+   card.append(heading,info,choice,notes,button);
+   if(task.decision==='do_not_retry'){
+    const quarantine=document.createElement('button');quarantine.type='button';quarantine.textContent='Quarantine stalled task (no retry)';
+    quarantine.addEventListener('click',async()=>{
+     if(!confirm('Have you verified the worker PROCESS has stopped for task #'+task.task_id+'?'))return;
+     if(!confirm('Have you verified the external AI/provider request has STOPPED and cannot finish?'))return;
+     const reason=prompt('Describe shutdown verification and reason (20+ characters):');
+     if(!reason||reason.trim().length<20)return;
+     if(prompt('Type QUARANTINE_STALLED_TASK to confirm:')!=='QUARANTINE_STALLED_TASK')return;
+     const token=prompt('Enter APP_WRITE_TOKEN');if(!token)return;
+     quarantine.disabled=true;
+     try{
+      const response=await fetch('../../../backend/php/api/orchestrator/stalled_task_quarantine.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({task_id:Number(task.task_id),notes:reason.trim(),worker_stopped_confirmed:true,external_call_stopped_confirmed:true,confirmation:'QUARANTINE_STALLED_TASK'})});
+      const result=await response.json();if(!response.ok)throw Error(result.error||'Quarantine failed');
+      await loadStalledTaskTriage();
+      triageStatus.textContent='Task #'+task.task_id+' quarantined. No automatic retry.';
+     }catch(error){triageStatus.textContent='Error: '+error.message;quarantine.disabled=false;}
+    });card.append(quarantine);
+   }
+   triageList.append(card);
   }
   triageStatus.textContent='Stale tasks need human investigation. No automatic reset or retry.';
  }catch(error){triageStatus.textContent='Error: '+error.message;}
