@@ -9,6 +9,7 @@ from orchestrator.pipeline import plan_job
 from api.render import router as render_router, require_token
 from api.agents import router as agents_router
 from api.media_agents import router as media_agents_router
+from api.image_agents import router as image_agents_router
 
 load_dotenv(Path(__file__).resolve().parents[1] / "config" / ".env")
 app = FastAPI(title="NAYAK AI Social", version="26.12.18")
@@ -16,6 +17,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost", "http://12
 app.include_router(render_router)
 app.include_router(agents_router)
 app.include_router(media_agents_router)
+app.include_router(image_agents_router)
 
 class ContentRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
