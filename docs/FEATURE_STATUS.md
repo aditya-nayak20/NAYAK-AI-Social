@@ -10,8 +10,8 @@
 - Dashboard stats, channel manager, project creation UI and review-first content calendar (pending_review only).
 - Schema migration and basic pipeline tests.
 
-## Not yet implemented
-- Authentication, channel OAuth and channel creation UI.
+- YouTube read-only OAuth flow with state/PKCE and encrypted token storage (requires Google credentials and local setup).\n\n## Not yet implemented
+- Multi-user authentication, Facebook/Instagram OAuth, token refresh/revoke and production security review.
 - Full 12-agent execution, generative video/image providers and advanced multi-scene editing.
 - Publishing, scheduling, retry queues and platform analytics.
 - Production-grade authentication, rate limiting and public deployment.
