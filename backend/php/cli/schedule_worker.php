@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../services/channel_queue_capacity.php';
 require_once __DIR__ . '/../services/worker_heartbeat.php';
 date_default_timezone_set('UTC');
 $root=dirname(__DIR__,3);
@@ -28,6 +29,7 @@ try {
    if (!$row) { $pdo->commit();break; }
    $schedule=(int)$row['id'];
    $slot=$row['next_run_at'];
+   assert_channel_queue_capacity($pdo,(int)$row['project_id']);
    $insert=$pdo->prepare("INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,'planner',?,?)");
    $insert->execute([(int)$row['project_id'],$row['topic'],$row['format_type']]);
    $task=(int)$pdo->lastInsertId();
