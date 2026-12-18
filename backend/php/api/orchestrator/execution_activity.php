@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Phase 91: read-only task activity monitor; no lease expiration or reset. */
 require_once __DIR__.'/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/task_execution_timeout.php';
 require_method('GET');require_local_request();
 try{
  $pdo=db();
@@ -13,7 +14,8 @@ try{
   $row['has_fencing_token']=(bool)$row['has_fencing_token'];
   $row['seconds_since_activity']=$age;
   $row['execution_seconds']=max(0,(int)$row['execution_seconds']);
+  $row['timeout_monitor']=classify_task_execution_timeout($row);
  }
  unset($row);
- json_response(['tasks'=>$rows,'stale_threshold_seconds'=>1800,'automatic_recovery'=>false,'lease_renewal_enabled'=>false,'note'=>'Activity timestamps are checkpoints, not periodic heartbeats. A blocked provider call can appear stale while still running.']);
+ json_response(['tasks'=>$rows,'stale_threshold_seconds'=>1800,'automatic_recovery'=>false,'lease_renewal_enabled'=>false,'automatic_takeover'=>false,'runtime_warning_seconds'=>3600,'note'=>'Activity timestamps are checkpoints, not periodic heartbeats. A blocked provider call can appear stale while still running.']);
 }catch(Throwable $e){server_error($e);}
