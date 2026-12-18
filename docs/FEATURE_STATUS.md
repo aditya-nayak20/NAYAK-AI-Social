@@ -1,17 +1,18 @@
 # Feature Status — 26.12.18
 
 ## Implemented foundation
-- MySQL PDO connection and read-only dashboard APIs.
+- Procedural PHP/MySQL PDO connection and local dashboard APIs.
 - Token-protected local write endpoints for channels and projects (API-only).
-- FastAPI health, plan and OpenRouter script draft endpoint.
-- Original-script prompt, free-model guard and local FFmpeg still-video renderer.
-- Dashboard, channels viewer and basic video planning page.
-- Schema migration and initial tests.
+- FastAPI health, review-first plan endpoint, OpenRouter free-model text draft endpoint.
+- Video Studio UI with Plan Video, Generate AI Script, language selector, result copy, loading/error handling.
+- Local FFmpeg single-still video renderer (Python function; not yet wired to UI).
+- Dashboard stats and channel viewer.
+- Schema migration and basic pipeline tests.
 
 ## Not yet implemented
-- Login/authentication, real channel OAuth connections and channel creation UI.
-- Complete 12-agent workflow, image/voice generation, subtitles and multi-scene editing.
-- Platform publishing, scheduling, retries and real analytics.
-- Production-grade access control, rate limiting and public deployment.
+- Authentication, channel OAuth and channel creation UI.
+- Full 12-agent execution, local image/voice generation, captions and multi-scene editing.
+- Publishing, scheduling, retry queues and platform analytics.
+- Production-grade authentication, rate limiting and public deployment.
 
-Publishing is intentionally disabled.
+**Safety:** Local development only. The OpenRouter key stays in config/.env. Publishing is disabled. AI draft text must be fact-checked before use.
