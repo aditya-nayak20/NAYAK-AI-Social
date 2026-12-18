@@ -101,6 +101,14 @@ try{
   else{Add-Result 'Worker concurrency diagnostics' $false ('Exit '+$workerExit+'; '+(($workerOutput|Out-String).Trim()))}
  }
 }catch{Add-Result 'Worker concurrency diagnostics' $false $_.Exception.Message}
+try{
+ $py=Get-Command python -ErrorAction SilentlyContinue
+ if(-not $py){Add-Result 'Phase 80-97 structural inventory' $false 'Python not on PATH'}
+ else{
+  & python (Join-Path $root 'scripts/tests/audit_phase80_97.py')
+  Add-Result 'Phase 80-97 structural inventory' ($LASTEXITCODE -eq 0) ('Exit code '+$LASTEXITCODE)
+ }
+}catch{Add-Result 'Phase 80-97 structural inventory' $false $_.Exception.Message}
 Test-Get 'FastAPI health' 'http://127.0.0.1:8018/health' {param($x) $x.status -eq 'ok' -and $x.publishing_enabled -eq $false}
 Test-Get 'PHP diagnostics' "$base/backend/php/api/orchestrator/system_diagnostics.php" {param($x) $null -ne $x.checks -and $x.read_only -eq $true}
 Test-Get 'Worker health' "$base/backend/php/api/orchestrator/worker_health.php" {param($x) $null -ne $x.workers -and $x.read_only -eq $true}
