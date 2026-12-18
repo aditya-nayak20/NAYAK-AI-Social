@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
+require_once __DIR__ . '/../../services/ai_agents.php';
 require_method('POST');
 require_write_token();
 try {
@@ -19,14 +20,10 @@ try {
    $result=['topic'=>$topic,'format'=>$format,'outline'=>['Hook','Key points','Conclusion'],'note'=>'Research and verify claims before publishing'];
    $next='script';
   } elseif ($agent==='script') {
-   $result=['title'=>$topic,'hook'=>'Introduce the topic: '.$topic,
-     'body'=>'DRAFT ONLY: Write and fact-check the main explanation about '.$topic,
-     'closing'=>'Summarize the key takeaway.','review_required'=>true];
+   $result=generate_agent_draft('script',$topic,$format);
    $next='seo';
   } elseif ($agent==='seo') {
-   $result=['suggested_title'=>mb_substr($topic,0,100),
-     'suggested_description'=>'Draft description about '.$topic.'. Verify facts and edit before publishing.',
-     'review_required'=>true];
+   $result=generate_agent_draft('seo',$topic,$format);
   } else { throw new RuntimeException('Agent execution is not available'); }
   $pdo->beginTransaction();
   $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL WHERE id=? AND status='running'");
