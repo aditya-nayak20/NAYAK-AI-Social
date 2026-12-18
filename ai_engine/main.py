@@ -30,7 +30,8 @@ def plan(request: ContentRequest):
         raise HTTPException(status_code=422, detail=str(error))
 
 @app.post("/api/draft")
-async def draft(request: ContentRequest, x_app_token: str | None = Header(default=None)):\n    require_token(x_app_token)
+async def draft(request: ContentRequest, x_app_token: str | None = Header(default=None)):
+    require_token(x_app_token)
     try:
         job = plan_job(request.topic, request.format)
         prompt = (
