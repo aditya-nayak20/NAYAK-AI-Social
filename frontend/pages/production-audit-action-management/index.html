@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Management | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"><link rel="stylesheet" href="management.css"></head>
+<body><main class="management">
+<nav class="management-nav"><a href="../production-audit-risk-actions/">Manual Tracker</a><a href="../production-audit-action-progress/">Progress History</a><a href="../production-audit-action-aging/">Aging Monitor</a></nav>
+<h1>Audit Action Management</h1>
+<form id="management-filters" class="management-filters">
+<div><label for="management-channel">Channel ID (optional)</label><input id="management-channel" type="number" min="1" step="1" placeholder="All channels"></div>
+<div><label for="management-status">Status</label><select id="management-status"><option value="pending">Pending</option><option value="all">All</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="dismissed">Dismissed</option></select></div>
+<div><label for="management-priority">Priority</label><select id="management-priority"><option value="all">All</option><option>low</option><option>normal</option><option>high</option><option>urgent</option></select></div>
+<div><label for="management-owner">Responsibility</label><select id="management-owner"><option value="all">All</option><option value="unassigned">Unassigned</option><option value="team">Team</option><option value="agent">AI agent</option></select></div>
+<div><label for="management-deadline">Deadline state</label><select id="management-deadline"><option value="all">All</option><option value="overdue">Overdue</option><option value="due_soon">Due soon</option><option value="scheduled">Scheduled</option><option value="unscheduled">No deadline</option><option value="closed">Closed</option></select></div>
+<div><label for="management-escalated">Escalation</label><select id="management-escalated"><option value="all">All</option><option value="1">Escalated</option><option value="0">Not escalated</option></select></div>
+<div><label for="management-limit">Maximum rows</label><select id="management-limit"><option>25</option><option selected>50</option><option>100</option><option>200</option></select></div>
+<button type="submit">Refresh dashboard</button></form>
+<p id="management-message" role="status" aria-live="polite"></p>
+<div id="management-summary" class="management-summary" aria-label="Matching action summary"></div>
+<p id="management-note"></p><h2>Matching actions</h2><div id="management-results" class="management-results"></div>
+</main><script src="management.js"></script></body></html>
