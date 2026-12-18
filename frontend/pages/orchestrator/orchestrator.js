@@ -14,6 +14,46 @@ async function refresh(){
   for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);
    if(task.status==='awaiting_review'&&['script','seo'].includes(task.agent)){
     if(task.agent==='script'){
+     const plan=document.createElement('button');plan.type='button';plan.textContent='Plan Scenes';
+     plan.addEventListener('click',async()=>{
+      if(!confirm('Plan up to 8 draft scenes from the human-approved script?'))return;
+      try{
+       await request('orchestrator/scenes.php',{task_id:Number(task.id),confirmation:'PLAN_SCENES'});
+       message.textContent='Scene plan created; review scenes before image generation.';
+       showScenes();
+      }catch(e){message.textContent=e.message;}
+     });line.append(plan);
+     const show=document.createElement('button');show.textContent='View Scenes';
+     async function showScenes(){
+      try{
+       const data=await request('orchestrator/scenes.php?task_id='+encodeURIComponent(task.id));
+       const old=line.querySelector('.scene-results');if(old)old.remove();
+       const panel=document.createElement('div');panel.className='scene-results';
+       for(const scene of data.scenes){
+        const item=document.createElement('div');const heading=document.createElement('p');
+        heading.textContent='Scene '+scene.scene_number+' · '+scene.status+' · Narration: '+scene.narration;
+        const field=document.createElement('textarea');field.value=scene.image_prompt;field.maxLength=600;field.rows=3;field.disabled=scene.status!=='pending_review';
+        item.append(heading,field);
+        if(scene.status==='pending_review'){
+         for(const decision of ['approved','rejected']){
+          const btn=document.createElement('button');btn.textContent=decision==='approved'?'Approve Scene':'Reject Scene';
+          btn.addEventListener('click',async()=>{if(!confirm('Record '+decision+' for scene '+scene.scene_number+'?'))return;
+           try{await request('orchestrator/scene_review.php',{scene_id:Number(scene.id),decision,image_prompt:field.value.trim(),confirmation:'REVIEW_SCENE'});await showScenes();}
+           catch(e){message.textContent=e.message;}
+          });item.append(btn);
+         }
+        }
+        if(scene.status==='approved'){
+         const use=document.createElement('button');use.textContent='Use Prompt in Image Studio';
+         use.addEventListener('click',()=>{document.getElementById('image-prompt').value=scene.image_prompt;document.getElementById('image-prompt').focus();});
+         item.append(use);
+        }
+        panel.append(item);
+       }if(!data.scenes.length)panel.textContent='No scenes yet; use Plan Scenes after quality approval.';
+       line.append(panel);
+      }catch(e){message.textContent=e.message;}
+     }
+     show.addEventListener('click',showScenes);line.append(show);
      const stage=document.createElement('button');stage.type='button';stage.textContent='Stage Approved Script to Media';
      stage.addEventListener('click',async()=>{
       const imageText=prompt('Enter existing staged image filenames, comma separated (1–30):');
