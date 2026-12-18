@@ -1,5 +1,42 @@
-from fastapi import FastAPI
-app = FastAPI(title='NAYAK AI Social', version='26.12.18')
-@app.get('/health')
+from pathlib import Path
+import os
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+from providers.openrouter import generate_text
+from orchestrator.pipeline import plan_job
+
+load_dotenv(Path(__file__).resolve().parents[1] / "config" / ".env")
+app = FastAPI(title="NAYAK AI Social", version="26.12.18")
+
+class ContentRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=300)
+    format: str = "shorts"
+    language: str = "Hindi"
+
+@app.get("/health")
 def health():
-    return {'status': 'ok', 'version': '26.12.18', 'publishing_enabled': False}
+    return {"status": "ok", "version": "26.12.18", "publishing_enabled": False}
+
+@app.post("/api/plan")
+def plan(request: ContentRequest):
+    try:
+        return plan_job(request.topic, request.format)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
+@app.post("/api/draft")
+async def draft(request: ContentRequest):
+    try:
+        job = plan_job(request.topic, request.format)
+        prompt = (
+            f"Create an original {request.format} video script in {request.language} about {request.topic}. "
+            "Return: hook, factual script, scene ideas, voiceover, SEO title and description. "
+            "Avoid fabricated claims and copyrighted excerpts. This is a draft for human review."
+        )
+        result = await generate_text(prompt)
+        return {"job": job, "draft": result, "review_required": True}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    except Exception:
+        raise HTTPException(status_code=502, detail="AI provider unavailable; check configuration and provider limits")

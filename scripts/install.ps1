@@ -1,5 +1,10 @@
 $ErrorActionPreference = 'Stop'
-Write-Host 'NAYAK AI Social 26.12.18 — setup'
 $root = Split-Path -Parent $PSScriptRoot
-if (!(Test-Path (Join-Path $root 'config\.env'))) { Copy-Item (Join-Path $root 'config\.env.example') (Join-Path $root 'config\.env'); Write-Host 'Created local config/.env; edit before running.' }
-Write-Host 'Import database/schema.sql into MySQL, then run scripts/start.ps1.'
+$envFile = Join-Path $root 'config\.env'
+if (!(Test-Path $envFile)) {
+ Copy-Item (Join-Path $root 'config\.env.example') $envFile
+ Write-Host 'Created config/.env; edit credentials and create a strong APP_WRITE_TOKEN.'
+}
+Write-Host 'Import database/schema.sql and database/migrations/002_content_jobs.sql into MySQL.'
+Write-Host 'Python: cd ai_engine; python -m pip install -r requirements.txt'
+Write-Host 'Start: scripts/start.ps1'
