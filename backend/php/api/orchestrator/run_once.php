@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/channel_queue_capacity.php';
 require_once __DIR__ . '/../../services/ai_agents.php';
 require_once __DIR__ . '/../../services/quality_agent.php';
 require_method('POST');
@@ -59,6 +60,7 @@ try {
   }
   $nextId=null;
   if ($next!==null) {
+   assert_channel_queue_capacity($pdo,(int)$row['project_id']);
    $insert=$pdo->prepare('INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,?,?,?)');
    $insert->execute([(int)$row['project_id'],$next,$topic,$format]);
    $nextId=(int)$pdo->lastInsertId();
