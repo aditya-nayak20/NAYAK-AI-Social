@@ -28,5 +28,18 @@ try{
  $steps[]=['name'=>'Scene planning','state'=>!$scenes?'missing':(count(array_filter($scenes,fn($s)=>$s['status']!=='approved'))?'needs_review':'approved')];
  $steps[]=['name'=>'Scene images','state'=>!$scenes?'missing':(count(array_filter($scenes,fn($s)=>$s['image_status']!=='approved'))?'needs_review':'approved')];
  $steps[]=['name'=>'Media job','state'=>$media?$media[0]['status']:'missing'];
- json_response(['project'=>$project,'latest_agent_tasks'=>$byAgent,'script_task_id'=>$scriptId,'scenes'=>$scenes,'media_jobs'=>$media,'steps'=>$steps,'read_only'=>true,'automatic_publishing'=>false,'note'=>'Guided project snapshot only. Approval, image generation, rendering and upload remain separate gated actions.']);
+ $next=['code'=>'inspect','label'=>'Inspect production status','reason'=>'Review project tasks before proceeding','requires_human_approval'=>true];
+ if(!$project['channel_id']||!(int)$project['enabled'])$next=['code'=>'channel_setup','label'=>'Configure or enable channel','reason'=>'Project requires an enabled channel','requires_human_approval'=>true];
+ elseif(!$script)$next=['code'=>'draft_script','label'=>'Start or inspect Planner → Script draft','reason'=>'No Script task found','requires_human_approval'=>true];
+ elseif($script['status']!=='awaiting_review')$next=['code'=>'wait_script','label'=>'Inspect Script task status','reason'=>'Script must finish before approval','requires_human_approval'=>true];
+ elseif($quality!=='approved')$next=['code'=>'approve_script','label'=>'Review Script quality','reason'=>'Explicit human approval required','requires_human_approval'=>true];
+ elseif(!$scenes)$next=['code'=>'plan_scenes','label'=>'Plan scenes from approved script','reason'=>'No scenes planned yet','requires_human_approval'=>true];
+ elseif(count(array_filter($scenes,fn($x)=>$x['status']!=='approved')))$next=['code'=>'review_scenes','label'=>'Review pending or rejected scenes','reason'=>'All scenes must be approved','requires_human_approval'=>true];
+ elseif(count(array_filter($scenes,fn($x)=>$x['image_status']!=='approved')))$next=['code'=>'review_images','label'=>'Generate and review scene images','reason'=>'Every scene image requires explicit approval','requires_human_approval'=>true];
+ elseif(!$media)$next=['code'=>'stage_media','label'=>'Stage approved scenes into media queue','reason'=>'No media job found','requires_human_approval'=>true];
+ elseif($media[0]['status']==='pending_review')$next=['code'=>'approve_media','label'=>'Review media job','reason'=>'Media must be approved before rendering','requires_human_approval'=>true];
+ elseif($media[0]['status']==='approved')$next=['code'=>'render_media','label'=>'Run approved video render','reason'=>'Rendering is separate and opt-in','requires_human_approval'=>true];
+ elseif($media[0]['status']==='rendered')$next=['code'=>'final_review','label'=>'Inspect final video approval','reason'=>'Rendering does not authorize publishing','requires_human_approval'=>true];
+ elseif($media[0]['status']==='failed')$next=['code'=>'inspect_render_failure','label'=>'Inspect failed render','reason'=>'Investigate logs before retrying','requires_human_approval'=>true];
+ json_response(['next_action'=>$next,'project'=>$project,'latest_agent_tasks'=>$byAgent,'script_task_id'=>$scriptId,'scenes'=>$scenes,'media_jobs'=>$media,'steps'=>$steps,'read_only'=>true,'automatic_publishing'=>false,'note'=>'Guided project snapshot only. Approval, image generation, rendering and upload remain separate gated actions.']);
 }catch(Throwable $e){server_error($e);}
