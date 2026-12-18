@@ -5,13 +5,13 @@
 - Token-protected local write endpoints for channels and projects (API-only).
 - FastAPI health, review-first plan endpoint, OpenRouter free-model text draft endpoint.
 - Video Studio UI with Plan Video, Generate AI Script, language selector, result copy, loading/error handling.
-- Local FFmpeg single-still video renderer (Python function; not yet wired to UI).
+- Local FFmpeg single-still video renderer and authenticated multi-image slideshow rendering API. See docs/VIDEO_RENDERING.md.
 - Dashboard stats and channel viewer.
 - Schema migration and basic pipeline tests.
 
 ## Not yet implemented
 - Authentication, channel OAuth and channel creation UI.
-- Full 12-agent execution, local image/voice generation, captions and multi-scene editing.
+- Full 12-agent execution, AI image/voice generation, captions and advanced multi-scene editing.
 - Publishing, scheduling, retry queues and platform analytics.
 - Production-grade authentication, rate limiting and public deployment.
 
