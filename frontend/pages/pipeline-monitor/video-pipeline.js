@@ -1,3 +1,18 @@
+async function runSelectedMediaAction(jobId,action){
+ if(videoBusy)return;
+ const config=action==='approve'
+  ?{endpoint:'media_approve.php',confirmation:'APPROVE_MEDIA',payload:{job_id:jobId},label:'Approve media job'}
+  :{endpoint:'media_render_selected.php',confirmation:'RENDER_SELECTED_MEDIA',payload:{media_job_id:jobId},label:'Render selected MP4 video'};
+ if(!window.confirm(config.label+' #'+jobId+'? Rendering may take several minutes and uses local resources. No upload will occur.'))return;
+ const token=window.prompt('Enter local APP_WRITE_TOKEN (not saved):');if(!token)return;
+ videoBusy=true;videoStatus.textContent=config.label+' in progress...';
+ try{
+  const r=await fetch('../../../backend/php/api/orchestrator/'+config.endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({...config.payload,confirmation:config.confirmation}),cache:'no-store'});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Operation rejected');
+  await inspectVideoPipeline();videoStatus.textContent=config.label+' completed for job #'+jobId+'.';
+ }catch(error){videoStatus.textContent='Operation failed: '+error.message;}
+ finally{videoBusy=false;}
+}
 const videoStatus=document.getElementById('video-pipeline-status'),videoArea=document.getElementById('video-pipeline-data');
 let videoBusy=false;
 async function runGuidedAction(action,scriptId,projectId){
@@ -44,6 +59,17 @@ async function inspectVideoPipeline(){
   }
   const link=document.createElement('a');link.href='../orchestrator/';link.textContent='Open Orchestrator for other manual actions';guidance.append(link);
   videoArea.append(guidance);
+  if(Array.isArray(data.media_jobs)&&data.media_jobs.length){
+   const heading=document.createElement('h3');heading.textContent='Media jobs — selected project';videoArea.append(heading);
+   for(const job of data.media_jobs){
+    const panel=document.createElement('article');panel.className='card';
+    const line=document.createElement('p');line.textContent='Job #'+job.id+' · '+job.status+(job.output_filename?' · MP4: '+job.output_filename:'');panel.append(line);
+    const action=job.status==='pending_review'?'approve':job.status==='approved'?'render':null;
+    if(action){const button=document.createElement('button');button.type='button';button.textContent=action==='approve'?'Confirm: Approve media':'Confirm: Render selected MP4';button.addEventListener('click',()=>runSelectedMediaAction(Number(job.id),action));panel.append(button);}
+    if(job.status==='rendered'){const note=document.createElement('p');note.textContent='Rendered; final video review is still required before any publishing preparation.';panel.append(note);}
+    videoArea.append(panel);
+   }
+  }
   const hint=document.createElement('p');hint.textContent='Only scene planning and media staging can be triggered here. All approvals, image generation, rendering and uploads remain separate.';
   videoArea.append(hint);videoStatus.textContent='Project inspection complete.';
   if(data.script_task_id)await renderSceneReview(Number(data.script_task_id));
