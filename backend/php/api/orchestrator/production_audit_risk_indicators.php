@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Phase 114: descriptive risk signals from latest manual sampled audit snapshots. */
 require_once __DIR__.'/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/audit_risk_recommendations.php';
 require_method('GET');require_local_request();
 $limit=filter_var($_GET['limit']??100,FILTER_VALIDATE_INT);
 if($limit===false||$limit<1||$limit>200)json_response(['error'=>'limit must be 1-200 channels'],422);
@@ -30,7 +31,9 @@ try{
    if($delta===null)$signals[]='no_comparable_previous_snapshot';
   }
   $level=in_array('no_usable_sample',$signals,true)?'unknown':(in_array('elevated_sample_issue_rate',$signals,true)||in_array('sample_issue_rate_increase',$signals,true)?'high':(in_array('sample_issues_present',$signals,true)?'watch':'low_in_sample'));
-  $result[]=['channel_id'=>(int)$channel['id'],'channel_name'=>$channel['name'],'indicator'=>$level,'signals'=>$signals,'latest'=>$latest,'previous_comparable'=>$previous,'issue_rate_delta_percentage_points'=>$delta];
+  $item=['channel_id'=>(int)$channel['id'],'channel_name'=>$channel['name'],'indicator'=>$level,'signals'=>$signals,'latest'=>$latest,'previous_comparable'=>$previous,'issue_rate_delta_percentage_points'=>$delta];
+  $item['recommendations']=audit_risk_recommendations($item);
+  $result[]=$item;
  }
- json_response(['channels'=>$result,'returned_count'=>count($result),'read_only'=>true,'predictive_model'=>false,'sampled'=>true,'thresholds'=>['high_if_issues_at_least'=>5,'high_if_issue_rate_percent_at_least'=>10,'high_if_rate_increase_percentage_points_at_least'=>5],'note'=>'Heuristic triage indicators from manually recorded bounded global samples. Low does not mean compliant or safe to publish. No automatic actions.']);
+ json_response(['channels'=>$result,'returned_count'=>count($result),'read_only'=>true,'predictive_model'=>false,'recommendations_advisory_only'=>true,'sampled'=>true,'thresholds'=>['high_if_issues_at_least'=>5,'high_if_issue_rate_percent_at_least'=>10,'high_if_rate_increase_percentage_points_at_least'=>5],'note'=>'Heuristic triage indicators from manually recorded bounded global samples. Low does not mean compliant or safe to publish. No automatic actions.']);
 }catch(Throwable $e){server_error($e);}
