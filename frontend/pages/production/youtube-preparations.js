@@ -20,20 +20,6 @@ async function loadYoutubePreparations(){
      catch(e){document.getElementById('status').textContent=e.message;}
     });card.append(btn);
    }
-   if(video.status==='ready'&&Number(video.oauth_connected)){
-    const upload=document.createElement('button');upload.type='button';upload.textContent='Manual PRIVATE YouTube Upload (Opt-in)';
-    upload.addEventListener('click',async()=>{
-     const expected='UPLOAD_PRIVATE_VIDEO_'+video.media_job_id;
-     const typed=prompt('REAL YouTube upload to '+video.channel_name+' as PRIVATE. Type exactly '+expected+' to continue:');
-     if(typed!==expected)return;
-     upload.disabled=true;
-     try{
-      const result=await write('youtube_private_upload.php',{media_job_id:Number(video.media_job_id),confirmation:typed});
-      document.getElementById('status').textContent='YouTube private upload completed. Video ID: '+result.youtube_video_id;
-     }catch(e){document.getElementById('status').textContent='Upload not confirmed: '+e.message+' Check YouTube Studio before retry.';}
-     finally{upload.disabled=false;}
-    });card.append(upload);
-   }
    if(video.status==='ready'&&Number(video.oauth_connected)===1){
     const note=document.createElement('p');note.textContent='Private upload is disabled unless ENABLE_YOUTUBE_UPLOAD=1. This action contacts Google and consumes quota.';card.append(note);
     const channelConfirm=document.createElement('input');channelConfirm.placeholder='Type exact Google channel ID: '+video.external_id;card.append(channelConfirm);
