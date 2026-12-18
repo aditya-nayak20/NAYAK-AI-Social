@@ -15,7 +15,12 @@ async function loadRiskIndicators(){
    const latest=document.createElement('p');latest.textContent=channel.latest?'Latest sample: '+channel.latest.reviewed+' reviewed, '+channel.latest.issues+' issues, '+(channel.latest.rate===null?'N/A':channel.latest.rate+'%')+' issue rate':'No recorded snapshot';
    const signals=document.createElement('p');signals.textContent='Signals: '+(channel.signals.join(', ')||'none')+(channel.issue_rate_delta_percentage_points===null?'':' · Rate delta: '+channel.issue_rate_delta_percentage_points+' percentage points');
    const link=document.createElement('a');link.href='../production-audit-health-trends/?channel_id='+encodeURIComponent(channel.channel_id);link.textContent='View channel trend';
-   card.append(heading,latest,signals,link);riskChannels.append(card);
+   const adviceTitle=document.createElement('h4');adviceTitle.textContent='Recommended manual follow-up';
+   const advice=document.createElement('ul');
+   for(const recommendation of (channel.recommendations||[])){
+    const item=document.createElement('li');item.textContent='['+recommendation.priority+'] '+recommendation.message;advice.append(item);
+   }
+   card.append(heading,latest,signals,adviceTitle,advice,link);riskChannels.append(card);
   }
   const summary=document.createElement('p');summary.textContent='Channels: '+data.returned_count+' · High '+counts.high+' · Watch '+counts.watch+' · Low in sample '+counts.low_in_sample+' · Unknown '+counts.unknown+'. '+data.note;riskSummary.append(summary);
   riskStatus.textContent='Read-only indicators loaded.';
