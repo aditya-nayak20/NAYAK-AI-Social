@@ -20,4 +20,4 @@ try {
  $stmt=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'manual_retry','Manually requeued after failure')");
  $stmt->execute([$id]);$pdo->commit();
  json_response(['task_id'=>(int)$id,'status'=>'queued','attempts_used'=>(int)$task['attempts'],'max_attempts'=>(int)$task['max_attempts']]);
-} catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();server_error($e);}
+} catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();if($e instanceof DomainException && $e->getMessage()==='CHANNEL_QUEUE_CAPACITY_REACHED')json_response(['error'=>'Channel queue is at capacity; retry after queued tasks complete','code'=>'CHANNEL_QUEUE_CAPACITY_REACHED'],409);server_error($e);}
