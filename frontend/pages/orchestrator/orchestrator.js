@@ -11,7 +11,7 @@ async function refresh(){
   for(const p of projects.projects)picker.add(new Option('#'+p.id+' '+p.title,String(p.id)));picker.value=selected;
   tasks.replaceChildren();
   if(!result.tasks.length){tasks.textContent='No tasks queued.';return;}
-  for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);}
+  for(const task of result.tasks){const line=document.createElement('p');line.textContent='#'+task.id+' · '+task.project_title+' · '+task.agent+' · '+task.status+' · attempts '+task.attempts;tasks.append(line);const button=document.createElement('button');button.type='button';button.textContent='View Result & Events';button.addEventListener('click',async()=>{try{const data=await request('orchestrator/details.php?id='+encodeURIComponent(task.id));const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);const old=line.querySelector('pre');if(old)old.remove();line.append(pre);}catch(error){message.textContent='Error: '+error.message;}});line.append(button);}
  }catch(error){tasks.textContent='Error: '+error.message+' (migration 005 required)';}
 }
 form.addEventListener('submit',async event=>{
@@ -20,7 +20,7 @@ form.addEventListener('submit',async event=>{
  catch(error){message.textContent='Error: '+error.message;}
 });
 document.getElementById('run').addEventListener('click',async()=>{
- if(!window.confirm('Run one queued planning task locally? No video will be uploaded.'))return;
+ if(!window.confirm('Run one queued agent task locally? Draft handoffs may queue the next agent. No video will be uploaded.'))return;
  message.textContent='Running...';
  try{const result=await request('orchestrator/run_once.php',{});message.textContent=result.status==='idle'?'No queued tasks.':'Task #'+result.task_id+': '+result.status;await refresh();}
  catch(error){message.textContent='Error: '+error.message;}
