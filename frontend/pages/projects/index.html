@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Content Projects | NAYAK</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../dashboard/">Dashboard</a> · <a href="../channels/">Channels</a> · <a href="../video-studio/">Video Studio</a></nav>
+<h1>Content Projects</h1><p>Manage draft video ideas by channel. Nothing here schedules or publishes content.</p>
+<form id="project-form" autocomplete="off"><label>Project title<input name="title" required maxlength="255" placeholder="5 facts about AI"></label>
+<label>Channel<select name="channel_id" id="channel-picker"><option value="">Unassigned</option></select></label>
+<label>Local write token<input name="token" type="password" minlength="24" required autocomplete="off"></label>
+<button type="submit">Create Draft Project</button></form>
+<p id="message" role="status" aria-live="polite"></p><h2>Draft Projects</h2><div id="projects">Loading...</div>
+<button type="button" id="refresh">Refresh Projects</button></main><script src="projects.js"></script></body></html>
