@@ -6,7 +6,7 @@ try{
   require_local_request();
   $id=filter_var($_GET['task_id']??null,FILTER_VALIDATE_INT);
   if(!$id||$id<1)json_response(['error'=>'Invalid script task'],422);
-  $stmt=db()->prepare('SELECT id,scene_number,narration,image_prompt,status FROM orchestrator_script_scenes WHERE script_task_id=? ORDER BY scene_number');
+  $stmt=db()->prepare('SELECT s.id,s.scene_number,s.narration,s.image_prompt,s.status,i.status AS image_status,i.filename AS image_filename FROM orchestrator_script_scenes s LEFT JOIN orchestrator_scene_images i ON i.scene_id=s.id WHERE s.script_task_id=? ORDER BY s.scene_number');
   $stmt->execute([$id]);json_response(['scenes'=>$stmt->fetchAll(),'publishing_enabled'=>false]);
  }
  require_method('POST');require_write_token();$d=request_json();
