@@ -156,10 +156,23 @@ async function refresh(){
   }
  }catch(error){tasks.textContent='Error: '+error.message+' (migration 005 required)';}
 }
+// Keep the same UUID for a retry of the same form payload after a network error.
+let plannerPending=null;
 form.addEventListener('submit',async event=>{
  event.preventDefault();message.textContent='Queueing...';
- try{const data=new FormData(form),result=await request('orchestrator/index.php',{project_id:Number(data.get('project_id')),topic:String(data.get('topic')),format:String(data.get('format'))});message.textContent='Task #'+result.task_id+' queued; not executed yet.';await refresh();}
- catch(error){message.textContent='Error: '+error.message;}
+ const data=new FormData(form);
+ const payload={project_id:Number(data.get('project_id')),topic:String(data.get('topic')).trim(),format:String(data.get('format'))};
+ const fingerprint=JSON.stringify(payload);
+ if(!plannerPending||plannerPending.fingerprint!==fingerprint){
+  if(!globalThis.crypto||typeof globalThis.crypto.randomUUID!=='function'){message.textContent='Secure browser UUID support required';return;}
+  plannerPending={fingerprint,key:globalThis.crypto.randomUUID()};
+ }
+ try{
+  const result=await request('orchestrator/index.php',{...payload,idempotency_key:plannerPending.key});
+  message.textContent='Task #'+result.task_id+(result.idempotent_replay?' already exists (safe retry).':' queued; not executed yet.');
+  plannerPending=null;
+  await refresh();
+ }catch(error){message.textContent='Error: '+error.message+' · Retry unchanged form to reuse request ID.';}
 });
 document.getElementById('run').addEventListener('click',async()=>{
  if(!window.confirm('Run one queued agent task locally? Draft handoffs may queue the next agent. No video will be uploaded.'))return;
