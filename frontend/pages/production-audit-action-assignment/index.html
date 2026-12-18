@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Assignment | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"></head>
+<body><main><nav><a href="../production-audit-risk-actions/">Manual Tracker</a> · <a href="../production-audit-action-priority/">Priority &amp; Escalation</a></nav>
+<h1>Audit Action Assignment &amp; Responsibility</h1>
+<p>Record a team member label or an AI agent role for a manual review action. This does not create accounts, send notifications or start AI jobs.</p>
+<form id="assignment-filters">
+<label for="assignment-channel">Channel ID</label><input id="assignment-channel" type="number" min="1" step="1" required>
+<label for="assignment-scope">Actions</label><select id="assignment-scope"><option value="pending">Pending</option><option value="all">All (closed actions read-only)</option></select>
+<label for="assignment-type">Responsibility</label><select id="assignment-type"><option value="all">All</option><option value="unassigned">Unassigned</option><option value="team">Team member</option><option value="agent">AI agent</option></select>
+<button type="submit">Load actions</button></form>
+<p id="assignment-status" role="status" aria-live="polite"></p>
+<section id="assignment-results" aria-label="Action assignments"></section>
+</main><script src="assignment.js"></script></body></html>
