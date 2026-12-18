@@ -10,7 +10,7 @@ try{
  $pdo=db();$pdo->beginTransaction();
  $q=$pdo->prepare("SELECT m.output_filename,c.id AS channel_id,c.external_id,yc.google_channel_id,yc.token_ciphertext,yp.title,yp.description,yp.tags_json FROM orchestrator_media_jobs m JOIN orchestrator_video_final_reviews r ON r.media_job_id=m.id AND r.decision='approved' JOIN youtube_publishing_preparations yp ON yp.media_job_id=m.id AND yp.status='ready' JOIN projects p ON p.id=m.project_id JOIN channels c ON c.id=p.channel_id AND c.platform='youtube' AND c.enabled=1 JOIN youtube_connections yc ON yc.channel_id=c.id LEFT JOIN channel_production_controls pc ON pc.channel_id=c.id WHERE m.id=? AND m.status='rendered' AND yp.channel_id=c.id AND COALESCE(pc.paused,0)=0 FOR UPDATE");
  $q->execute([$id]);$row=$q->fetch();
- if(!$row||!is_string($row['external_id'])||$row['external_id']===''||!hash_equals($row['external_id'],(string)$row['google_channel_id'])){$pdo->rollBack();json_response(['error'=>'Approved video and matching connected channel required'],409);}
+ if(!$row||!is_string($row['external_id'])||$row['external_id']===''||!hash_equals($row['external_id'],(string)$row['google_channel_id'])||!hash_equals($row['external_id'],(string)($d['confirm_channel_id']??''))){$pdo->rollBack();json_response(['error'=>'Approved video and matching connected channel required'],409);}
  $q=$pdo->prepare('SELECT status FROM youtube_private_uploads WHERE media_job_id=?');$q->execute([$id]);
  if($q->fetchColumn()!==false){$pdo->rollBack();json_response(['error'=>'Upload already attempted; inspect status before any retry'],409);}
  $filename=(string)$row['output_filename'];
