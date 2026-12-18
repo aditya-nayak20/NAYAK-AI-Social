@@ -7,14 +7,10 @@ async function refreshChannelHealthHistory(){
  try{
   const res=await fetch('../../../backend/php/api/orchestrator/channel_health_history.php?days='+encodeURIComponent(healthHistoryDays.value),{cache:'no-store'});
   const data=await res.json();if(!res.ok)throw Error(data.error||'History request failed');
-  const last=new Map();
   for(const h of data.history){
    const p=document.createElement('p');
-   const previous=last.get(h.channel_id);
-   const delta=h.score===null||previous===undefined||previous===null?'N/A':(Number(h.score)-Number(previous));
    p.textContent=h.snapshot_at+' · '+h.channel_name+' · '+(h.score===null?'No data':h.score+'/100')+' · '+h.grade+' · Failed '+h.failed_tasks+' · Running '+h.running_tasks;
    healthHistoryList.append(p);
-   if(!last.has(h.channel_id))last.set(h.channel_id,h.score);
   }
   healthHistoryStatus.textContent=data.history.length+' saved records (latest first, max 200). Snapshots are manual; no auto recovery.';
  }catch(e){healthHistoryStatus.textContent='Error: '+e.message;}
