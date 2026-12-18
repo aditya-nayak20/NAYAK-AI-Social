@@ -39,7 +39,7 @@ async function runGuidedAction(action,scriptId,projectId){
  finally{videoBusy=false;}
 }
 async function inspectVideoPipeline(){
- videoArea.replaceChildren();document.getElementById('video-scene-review').replaceChildren();document.getElementById('video-final-reviews').replaceChildren();videoStatus.textContent='Inspecting project...';
+ videoArea.replaceChildren();document.getElementById('video-scene-review').replaceChildren();document.getElementById('video-final-reviews').replaceChildren();document.getElementById('video-publishing-readiness').replaceChildren();videoStatus.textContent='Inspecting project...';
  const raw=document.getElementById('video-project-id').value.trim();
  if(!/^[1-9][0-9]*$/.test(raw)){videoStatus.textContent='Enter a valid project ID.';return;}
  try{
@@ -74,6 +74,7 @@ async function inspectVideoPipeline(){
   videoArea.append(hint);videoStatus.textContent='Project inspection complete.';
   if(data.script_task_id)await renderSceneReview(Number(data.script_task_id));
   await renderFinalVideoReviews(Number(data.project.id));
+  await renderProjectPublishingReadiness(Number(data.project.id));
  }catch(e){videoStatus.textContent='Inspection error: '+e.message;}
 }
 document.getElementById('inspect-video-pipeline').addEventListener('click',inspectVideoPipeline);
