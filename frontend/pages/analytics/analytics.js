@@ -53,6 +53,23 @@ async function loadAnalytics(){
      }catch(e){advice.textContent='Error: '+e.message;}finally{advisorButton.disabled=false;}
     });
     card.append(advisorButton,advice);
+    const strategyButton=el('button','Generate AI content strategy');strategyButton.type='button';
+    const strategy=el('div');strategy.className='video-metrics';
+    strategyButton.addEventListener('click',async()=>{
+     const token=prompt('Enter local APP_WRITE_TOKEN to generate a draft (not saved or published):');
+     if(!token||token.length<24)return;
+     strategyButton.disabled=true;strategy.textContent='Generating original topic ideas with OpenRouter...';
+     try{
+      const response=await fetch('../../../backend/php/api/orchestrator/youtube_ai_strategy.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({channel_id:Number(c.channel_id),confirmation:'GENERATE_STRATEGY_DRAFT'})});
+      const data=await response.json();if(!response.ok)throw Error(data.error||'Strategy unavailable');
+      strategy.replaceChildren();
+      strategy.append(el('p','AI draft · '+data.model+' · '+data.sample_size+' public videos considered · Human review required'));
+      const output=el('pre',data.draft);output.style.whiteSpace='pre-wrap';output.style.overflowWrap='anywhere';strategy.append(output);
+      const copy=el('button','Copy draft');copy.type='button';copy.addEventListener('click',()=>navigator.clipboard.writeText(data.draft));strategy.append(copy);
+     }catch(e){strategy.textContent='Error: '+e.message;}finally{strategyButton.disabled=false;}
+    });
+    card.append(strategyButton,strategy);
+
 
    }
    cards.append(card);
