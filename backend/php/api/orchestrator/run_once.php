@@ -8,11 +8,12 @@ require_write_token();
 try {
  $pdo=db();
  $pdo->beginTransaction();
- $row=$pdo->query("SELECT t.id,t.project_id,t.topic,t.format_type,t.agent,t.attempts,t.max_attempts FROM orchestrator_tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN channels c ON c.id=p.channel_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE t.status='queued' AND (p.channel_id IS NULL OR (c.enabled=1 AND COALESCE(pc.paused,0)=0)) ORDER BY t.id ASC LIMIT 1 FOR UPDATE")->fetch();
+ $row=$pdo->query("SELECT t.id,t.project_id,t.topic,t.format_type,t.agent,t.attempts,t.max_attempts FROM orchestrator_tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN channels c ON c.id=p.channel_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE t.status='queued' AND t.attempts<t.max_attempts AND (p.channel_id IS NULL OR (c.enabled=1 AND COALESCE(pc.paused,0)=0)) ORDER BY t.id ASC LIMIT 1 FOR UPDATE")->fetch();
  if (!$row) { $pdo->commit(); json_response(['status'=>'idle','message'=>'No queued tasks']); }
  $id=(int)$row['id'];
  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1 WHERE id=? AND status='queued'");
  $stmt->execute([$id]);
+ if($stmt->rowCount()!==1){$pdo->rollBack();json_response(['status'=>'conflict','message'=>'Task claim lost; retry later'],409);}
  $pdo->commit();
  try {
   $agent=$row['agent'];$topic=$row['topic'];$format=$row['format_type'];
