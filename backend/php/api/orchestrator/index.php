@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
+require_once __DIR__.'/../../services/channel_queue_capacity.php';
 try {
  if ($_SERVER['REQUEST_METHOD']==='GET') {
     require_local_request();
@@ -17,6 +18,7 @@ try {
  $stmt=db()->prepare('SELECT id FROM projects WHERE id=?');$stmt->execute([$project]);
  if (!$stmt->fetch()) json_response(['error'=>'Project not found'],404);
  $pdo=db();$pdo->beginTransaction();
+ assert_channel_queue_capacity($pdo,(int)$project);
  $stmt=$pdo->prepare("INSERT INTO orchestrator_tasks(project_id,agent,topic,format_type) VALUES(?,'planner',?,?)");
  $stmt->execute([$project,$topic,$format]);$id=(int)$pdo->lastInsertId();
  $event=$pdo->prepare("INSERT INTO orchestrator_events(task_id,event_type,detail) VALUES(?,'created','Queued for review-first planning')");
