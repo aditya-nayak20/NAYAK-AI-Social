@@ -16,6 +16,15 @@ async function renderSceneReview(scriptTaskId){
    const promptLabel=document.createElement('label');promptLabel.textContent='Image prompt (10–600 characters)';card.append(promptLabel);
    const input=document.createElement('textarea');input.value=scene.image_prompt||'';input.maxLength=600;input.rows=4;input.disabled=scene.status!=='pending_review';card.append(input);
    const imageStatus=document.createElement('p');imageStatus.textContent='Image: '+(scene.image_status||'not generated');card.append(imageStatus);
+   const queueInfo=document.createElement('p');queueInfo.textContent='Image queue: '+(scene.image_queue_status||'not queued');card.append(queueInfo);
+   if(scene.status==='approved'&&!scene.image_status&&!scene.image_queue_status){
+    const enqueue=document.createElement('button');enqueue.type='button';enqueue.textContent='Queue AI image generation';
+    enqueue.addEventListener('click',()=>submitSceneImageAction(scene.id,'queue',scene.scene_number));card.append(enqueue);
+   }
+   if(scene.status==='approved'&&scene.image_status==='generated'){
+    const approve=document.createElement('button');approve.type='button';approve.textContent='Approve generated image';
+    approve.addEventListener('click',()=>submitSceneImageAction(scene.id,'approve',scene.scene_number));card.append(approve);
+   }
    if(scene.status==='pending_review'){
     for(const decision of ['approved','rejected']){
      const button=document.createElement('button');button.type='button';button.textContent=decision==='approved'?'Approve scene':'Reject scene';
@@ -38,4 +47,20 @@ async function renderSceneReview(scriptTaskId){
    host.append(card);
   }
  }catch(error){host.textContent='Scene review unavailable: '+error.message;}
+}
+
+async function submitSceneImageAction(sceneId,action,number){
+ if(videoBusy)return;
+ const cfg=action==='queue'
+  ?{endpoint:'scene_image_enqueue.php',payload:{scene_id:Number(sceneId),confirmation:'QUEUE_SCENE_IMAGE'},label:'Queue AI image generation'}
+  :{endpoint:'scene_image.php',payload:{scene_id:Number(sceneId),action:'approve',confirmation:'APPROVE_SCENE_IMAGE'},label:'Approve generated image'};
+ if(!window.confirm(cfg.label+' for scene #'+number+'? This does not render or publish video.'))return;
+ const token=window.prompt('Enter local APP_WRITE_TOKEN for this action (not saved):');if(!token)return;
+ videoBusy=true;videoStatus.textContent='Submitting image action...';
+ try{
+  const r=await fetch('../../../backend/php/api/orchestrator/'+cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify(cfg.payload),cache:'no-store'});
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Image action rejected');
+  await inspectVideoPipeline();videoStatus.textContent=cfg.label+' completed for scene #'+number+'.';
+ }catch(error){videoStatus.textContent='Image action failed: '+error.message;}
+ finally{videoBusy=false;}
 }
