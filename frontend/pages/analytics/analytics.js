@@ -17,6 +17,30 @@ async function loadAnalytics(){
    for(const u of c.recent_uploads){ul.append(el('li','#'+u.media_job_id+' · '+u.status+' · '+(u.youtube_video_id||'No confirmed video ID')));}
    if(!c.recent_uploads.length)card.append(el('p','No locally tracked uploads.'));
    else card.append(ul);
+   if(c.status==='ok'){
+    const button=el('button','Load video metrics');button.type='button';
+    const details=el('div');details.className='video-metrics';
+    button.addEventListener('click',async()=>{
+     button.disabled=true;details.textContent='Loading verified video metrics...';
+     try{
+      const response=await fetch('../../../backend/php/api/orchestrator/youtube_video_analytics.php?channel_id='+encodeURIComponent(c.channel_id),{cache:'no-store'});
+      const data=await response.json();if(!response.ok)throw Error(data.error||'Video analytics unavailable');
+      details.replaceChildren();
+      for(const video of data.videos){
+       const item=el('article');item.className='stat';
+       item.append(el('h4',video.title||'Video #'+video.media_job_id));
+       item.append(el('p','Video ID: '+video.youtube_video_id));
+       if(!video.available)item.append(el('p','Not available via connected YouTube account'));
+       else for(const [label,key] of [['Views','views'],['Likes','likes'],['Comments','comments'],['Privacy','privacy'],['Processing','processing']]){
+        item.append(el('p',label+': '+(video[key]===null?'Unavailable':video[key])));
+       }
+       details.append(item);
+      }
+      if(!data.videos.length)details.textContent='No confirmed local video uploads.';
+     }catch(e){details.textContent='Error: '+e.message;}finally{button.disabled=false;}
+    });
+    card.append(button,details);
+   }
    cards.append(card);
   }
   if(!data.channels.length)cards.textContent='No YouTube channels configured.';
