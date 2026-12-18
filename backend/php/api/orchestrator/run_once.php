@@ -8,12 +8,20 @@ require_write_token();
 try {
  $pdo=db();
  $pdo->beginTransaction();
- $row=$pdo->query("SELECT t.id,t.project_id,t.topic,t.format_type,t.agent,t.attempts,t.max_attempts FROM orchestrator_tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN channels c ON c.id=p.channel_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE t.status='queued' AND t.attempts<t.max_attempts AND (p.channel_id IS NULL OR (c.enabled=1 AND COALESCE(pc.paused,0)=0)) ORDER BY t.id ASC LIMIT 1 FOR UPDATE")->fetch();
+ // Lock the single dispatch cursor first so concurrent HTTP workers cannot select the same round-robin slot.
+ $cursor=$pdo->query("SELECT last_channel_id FROM orchestrator_channel_dispatch_cursor WHERE id=1 FOR UPDATE")->fetchColumn();
+ if($cursor===false)throw new RuntimeException('Dispatch cursor missing; run migration 023');
+ $lastChannel=(int)$cursor;
+ $pick=$pdo->prepare("SELECT t.id,t.project_id,t.topic,t.format_type,t.agent,t.attempts,t.max_attempts,COALESCE(p.channel_id,0) AS dispatch_channel_id FROM orchestrator_tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN channels c ON c.id=p.channel_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE t.status='queued' AND t.attempts<t.max_attempts AND (p.channel_id IS NULL OR (c.enabled=1 AND COALESCE(pc.paused,0)=0)) ORDER BY CASE WHEN COALESCE(p.channel_id,0)>? THEN 0 ELSE 1 END ASC, COALESCE(p.channel_id,0) ASC,t.id ASC LIMIT 1 FOR UPDATE");
+ $pick->execute([$lastChannel]);
+ $row=$pick->fetch();
  if (!$row) { $pdo->commit(); json_response(['status'=>'idle','message'=>'No queued tasks']); }
  $id=(int)$row['id'];
  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1 WHERE id=? AND status='queued'");
  $stmt->execute([$id]);
  if($stmt->rowCount()!==1){$pdo->rollBack();json_response(['status'=>'conflict','message'=>'Task claim lost; retry later'],409);}
+ $advance=$pdo->prepare("UPDATE orchestrator_channel_dispatch_cursor SET last_channel_id=? WHERE id=1");
+ $advance->execute([(int)$row['dispatch_channel_id']]);
  $pdo->commit();
  try {
   $agent=$row['agent'];$topic=$row['topic'];$format=$row['format_type'];
