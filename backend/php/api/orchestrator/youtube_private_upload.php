@@ -46,6 +46,6 @@ try{
 }catch(Throwable $e){
  if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();
  error_log('[NAYAK YouTube upload] '.$e->getMessage());
- if(isset($pdo)&&isset($id)&&$id>0){try{$q=$pdo->prepare("UPDATE youtube_private_uploads SET status='uncertain',error_message='Check YouTube Studio before retry' WHERE media_job_id=? AND status='started'");$q->execute([$id]);}catch(Throwable $ignored){}}
+ if(isset($pdo)&&isset($id)&&$id>0){try{$q=$pdo->prepare("UPDATE youtube_private_uploads SET status='uncertain',error_message='Check YouTube Studio before retry' WHERE media_job_id=? AND status='uploading'");$q->execute([$id]);}catch(Throwable $ignored){}}
  json_response(['error'=>'Upload failed or uncertain. Inspect YouTube Studio and local logs; automatic retry blocked.'],502);
 }
