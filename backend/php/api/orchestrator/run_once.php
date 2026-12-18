@@ -8,7 +8,7 @@ require_write_token();
 try {
  $pdo=db();
  $pdo->beginTransaction();
- $row=$pdo->query("SELECT id,project_id,topic,format_type,agent,attempts,max_attempts FROM orchestrator_tasks WHERE status='queued' ORDER BY id ASC LIMIT 1 FOR UPDATE")->fetch();
+ $row=$pdo->query("SELECT t.id,t.project_id,t.topic,t.format_type,t.agent,t.attempts,t.max_attempts FROM orchestrator_tasks t JOIN projects p ON p.id=t.project_id LEFT JOIN channels c ON c.id=p.channel_id LEFT JOIN channel_production_controls pc ON pc.channel_id=p.channel_id WHERE t.status='queued' AND (p.channel_id IS NULL OR (c.enabled=1 AND COALESCE(pc.paused,0)=0)) ORDER BY t.id ASC LIMIT 1 FOR UPDATE")->fetch();
  if (!$row) { $pdo->commit(); json_response(['status'=>'idle','message'=>'No queued tasks']); }
  $id=(int)$row['id'];
  $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1 WHERE id=? AND status='queued'");
@@ -19,9 +19,9 @@ try {
   $profileStmt=$pdo->prepare('SELECT cp.niche,cp.language,cp.video_format,cp.voice_language,cp.scene_seconds,cp.content_instructions FROM projects p LEFT JOIN channel_ai_profiles cp ON cp.channel_id=p.channel_id WHERE p.id=?');
   $profileStmt->execute([(int)$row['project_id']]);
   $profile=$profileStmt->fetch()?:[];
-  $profile=['niche'=>$profile['niche']?:'General','language'=>$profile['language']?:'Hindi',
-   'content_instructions'=>$profile['content_instructions']?:'',
-   'voice_language'=>$profile['voice_language']?:'hi','scene_seconds'=>$profile['scene_seconds']?:5];
+  $profile=['niche'=>($profile['niche']??null)?:'General','language'=>($profile['language']??null)?:'Hindi',
+   'content_instructions'=>($profile['content_instructions']??null)?:'',
+   'voice_language'=>($profile['voice_language']??null)?:'hi','scene_seconds'=>($profile['scene_seconds']??null)?:5];
   $revisionStmt=$pdo->prepare('SELECT feedback FROM orchestrator_quality_revisions WHERE revision_task_id=?');
   $revisionStmt->execute([$id]);
   $revisionFeedback=(string)($revisionStmt->fetchColumn()?:'');
