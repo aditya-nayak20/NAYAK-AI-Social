@@ -1,0 +1,1 @@
+"""editor agent — planned module."""
