@@ -9,7 +9,7 @@ $pending = $_SESSION['youtube_pending'] ?? null;
 unset($_SESSION['youtube_pending']);
 function finish_oauth(string $message,int $code=200): never {
     http_response_code($code);
-    echo '<!doctype html><html><meta charset="utf-8"><title>YouTube Connection</title><body style="font:16px system-ui;margin:3rem"><h1>YouTube Connection</h1><p>'.htmlspecialchars($message,ENT_QUOTES,'UTF-8').'</p><p><a href="../../../frontend/pages/channels/">Return to Channel Manager</a></p></body></html>';
+    echo '<!doctype html><html><meta charset="utf-8"><title>YouTube Connection</title><body style="font:16px system-ui;margin:3rem"><h1>YouTube Connection</h1><p>'.htmlspecialchars($message,ENT_QUOTES,'UTF-8').'</p><p><a href="../../../../frontend/pages/channels/">Return to Channel Manager</a></p></body></html>';
     exit;
 }
 if (isset($_GET['error'])) finish_oauth('Google authorization was cancelled or denied.',400);
