@@ -10,7 +10,7 @@
 - Dashboard stats, channel manager, project creation UI and review-first content calendar (pending_review only).
 - Schema migration and basic pipeline tests.
 
-- YouTube read-only OAuth with state/PKCE, encrypted tokens, refresh and disconnect/revoke controls (requires Google credentials and local setup).\n\n- Manual review-first private YouTube upload API (disabled by default; requires migration 004, expanded OAuth consent and explicit approval).\n\n## Not yet implemented
+- YouTube read-only OAuth with state/PKCE, encrypted tokens, refresh and disconnect/revoke controls (requires Google credentials and local setup).\n\n- Manual review-first private YouTube upload API and browser queue dashboard (disabled by default; requires migration 004, expanded OAuth consent and explicit approval).\n\n## Not yet implemented
 - Multi-user authentication, Facebook/Instagram OAuth and production security review.
 - Full 12-agent execution, generative video/image providers and advanced multi-scene editing.
 - Automatic publishing, scheduled upload worker, resumable chunk retry/recovery and platform analytics.
