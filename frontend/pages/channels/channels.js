@@ -11,6 +11,18 @@ async function loadChannels(){
    const item=document.createElement('p');
    item.textContent=channel.platform.toUpperCase()+' · '+channel.name+' · '+(Number(channel.enabled)?'Enabled':'Not connected');
    list.append(item);
+   if(channel.platform==='youtube'){
+     const button=document.createElement('button');button.type='button';button.textContent=Number(channel.enabled)?'Reconnect YouTube':'Connect YouTube';
+     button.addEventListener('click',async()=>{
+       const token=form.querySelector('[name=token]').value;
+       if(token.length<24){message.textContent='Enter your local write token in the form above first.';return;}
+       button.disabled=true;message.textContent='Preparing Google authorization...';
+       try{const response=await fetch('../../../backend/php/api/channels/youtube_start.php',{method:'POST',headers:{'Content-Type':'application/json','X-App-Token':token},body:JSON.stringify({channel_id:Number(channel.id)})});
+         const result=await response.json();if(!response.ok||!result.authorization_url)throw Error(result.error||'OAuth setup failed');
+         window.location.assign(result.authorization_url);
+       }catch(error){message.textContent='Error: '+error.message;button.disabled=false;}
+     });list.append(button);
+   }
   }
  }catch(error){list.textContent='Error: '+error.message;}
 }
