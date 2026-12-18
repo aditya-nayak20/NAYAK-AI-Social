@@ -21,7 +21,7 @@ try {
     $challenge = rtrim(strtr(base64_encode(hash('sha256',$verifier,true)),'+/','-_'),'=');
     $query = http_build_query([
         'client_id'=>$clientId,'redirect_uri'=>$redirect,'response_type'=>'code',
-        'scope'=>'https://www.googleapis.com/auth/youtube.readonly',
+        'scope'=>'https://www.googleapis.com/auth/youtube.readonly'.(app_config('ENABLE_YOUTUBE_UPLOAD') === '1' ? ' https://www.googleapis.com/auth/youtube.upload' : ''),
         'access_type'=>'offline','prompt'=>'consent','state'=>$state,
         'code_challenge'=>$challenge,'code_challenge_method'=>'S256'
     ],'','&',PHP_QUERY_RFC3986);
