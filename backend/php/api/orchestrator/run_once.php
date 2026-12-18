@@ -15,15 +15,21 @@ try {
  $pdo->commit();
  try {
   $agent=$row['agent'];$topic=$row['topic'];$format=$row['format_type'];
+  $profileStmt=$pdo->prepare('SELECT cp.niche,cp.language,cp.video_format,cp.voice_language,cp.scene_seconds,cp.content_instructions FROM projects p LEFT JOIN channel_ai_profiles cp ON cp.channel_id=p.channel_id WHERE p.id=?');
+  $profileStmt->execute([(int)$row['project_id']]);
+  $profile=$profileStmt->fetch()?:[];
+  $profile=['niche'=>$profile['niche']?:'General','language'=>$profile['language']?:'Hindi',
+   'content_instructions'=>$profile['content_instructions']?:'',
+   'voice_language'=>$profile['voice_language']?:'hi','scene_seconds'=>$profile['scene_seconds']?:5];
   $next=null;
   if ($agent==='planner') {
-   $result=['topic'=>$topic,'format'=>$format,'outline'=>['Hook','Key points','Conclusion'],'note'=>'Research and verify claims before publishing'];
+   $result=['topic'=>$topic,'format'=>$format,'outline'=>['Hook','Key points','Conclusion'],'note'=>'Research and verify claims before publishing','channel_profile'=>$profile];
    $next='script';
   } elseif ($agent==='script') {
-   $result=generate_agent_draft('script',$topic,$format);
+   $result=generate_agent_draft('script',$topic,$format,$profile);
    $next='seo';
   } elseif ($agent==='seo') {
-   $result=generate_agent_draft('seo',$topic,$format);
+   $result=generate_agent_draft('seo',$topic,$format,$profile);
   } else { throw new RuntimeException('Agent execution is not available'); }
   $pdo->beginTransaction();
   $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL WHERE id=? AND status='running'");
