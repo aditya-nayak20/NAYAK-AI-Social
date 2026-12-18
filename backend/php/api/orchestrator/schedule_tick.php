@@ -16,4 +16,4 @@ try{
  $stmt=$pdo->prepare('UPDATE channel_content_schedules SET next_run_at=DATE_ADD(next_run_at, INTERVAL ? HOUR) WHERE id=?');
  $stmt->execute([(int)$row['interval_hours'],$schedule]);$pdo->commit();
  json_response(['status'=>'queued','task_id'=>$task,'schedule_id'=>$schedule,'slot_utc'=>$slot,'publishing_enabled'=>false]);
-}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();server_error($e);}
+}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();if($e instanceof DomainException && $e->getMessage()==='CHANNEL_QUEUE_CAPACITY_REACHED')json_response(['error'=>'Channel queue is at capacity; retry after queued tasks complete','code'=>'CHANNEL_QUEUE_CAPACITY_REACHED'],409);server_error($e);}
