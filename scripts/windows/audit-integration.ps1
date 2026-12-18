@@ -32,6 +32,21 @@ try{
   Add-Result 'Frontend PHP API contracts' ($LASTEXITCODE -eq 0) ('Exit code '+$LASTEXITCODE)
  }
 }catch{Add-Result 'Frontend PHP API contracts' $false $_.Exception.Message}
+try{
+ $phpExe=Get-Command php.exe -ErrorAction SilentlyContinue
+ if(-not $phpExe){
+  foreach($candidate in @('E:\\xampp\\php\\php.exe','C:\\xampp\\php\\php.exe')){
+   if(Test-Path $candidate){$phpExe=[pscustomobject]@{Source=$candidate};break}
+  }
+ }
+ if(-not $phpExe){Add-Result 'MySQL schema integration' $false 'PHP executable not found'}
+ else{
+  $schemaOutput=& $phpExe.Source (Join-Path $root 'backend/php/cli/check_mysql_schema.php') 2>&1
+  $schemaExit=$LASTEXITCODE
+  if($schemaExit -eq 0){Add-Result 'MySQL schema integration' $true 'Expected tables found (read-only)'}
+  else{Add-Result 'MySQL schema integration' $false ('Exit '+$schemaExit+'; '+(($schemaOutput|Out-String).Trim()))}
+ }
+}catch{Add-Result 'MySQL schema integration' $false $_.Exception.Message}
 Test-Get 'FastAPI health' 'http://127.0.0.1:8018/health' {param($x) $x.status -eq 'ok' -and $x.publishing_enabled -eq $false}
 Test-Get 'PHP diagnostics' "$base/backend/php/api/orchestrator/system_diagnostics.php" {param($x) $null -ne $x.checks -and $x.read_only -eq $true}
 Test-Get 'Worker health' "$base/backend/php/api/orchestrator/worker_health.php" {param($x) $null -ne $x.workers -and $x.read_only -eq $true}
