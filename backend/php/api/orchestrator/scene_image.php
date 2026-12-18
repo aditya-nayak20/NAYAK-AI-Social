@@ -13,7 +13,10 @@ try{
  $q=$pdo->prepare('SELECT status,filename FROM orchestrator_scene_images WHERE scene_id=? FOR UPDATE');$q->execute([$id]);$image=$q->fetch();
  if($action==='approve'){
   if(!$image||$image['status']!=='generated'){$pdo->rollBack();json_response(['error'=>'Generated image required'],409);}
-  $q=$pdo->prepare("UPDATE orchestrator_scene_images SET status='approved' WHERE scene_id=?");$q->execute([$id]);$pdo->commit();
+  $q=$pdo->prepare("UPDATE orchestrator_scene_images SET status='approved' WHERE scene_id=? AND status='generated'");$q->execute([$id]);
+  if($q->rowCount()!==1){$pdo->rollBack();json_response(['error'=>'Image no longer pending review'],409);}
+  $audit=$pdo->prepare('INSERT INTO orchestrator_visual_review_audit(review_kind,scene_id,decision) VALUES(?,?,?)');
+  $audit->execute(['image',$id,'approved']);$pdo->commit();
   json_response(['scene_id'=>$id,'status'=>'approved','filename'=>$image['filename'],'publishing_enabled'=>false]);
  }
  if($image){$pdo->rollBack();json_response(['error'=>'Image already generated or in progress'],409);}
