@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../config/bootstrap.php';
 require_once __DIR__.'/../../services/channel_queue_capacity.php';
+require_once __DIR__.'/../../services/task_execution_activity.php';
 require_once __DIR__ . '/../../services/ai_agents.php';
 require_once __DIR__ . '/../../services/quality_agent.php';
 require_method('POST');
@@ -19,7 +20,7 @@ try {
  if (!$row) { $pdo->commit(); json_response(['status'=>'idle','message'=>'No queued tasks']); }
  $id=(int)$row['id'];
  $executionToken=bin2hex(random_bytes(16));
- $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1,execution_token=?,execution_started_at=UTC_TIMESTAMP() WHERE id=? AND status='queued'");
+ $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='running',attempts=attempts+1,execution_token=?,execution_started_at=UTC_TIMESTAMP(),execution_activity_at=UTC_TIMESTAMP(),execution_stage='claimed' WHERE id=? AND status='queued'");
  $stmt->execute([$executionToken,$id]);
  if($stmt->rowCount()!==1){$pdo->rollBack();json_response(['status'=>'conflict','message'=>'Task claim lost; retry later'],409);}
  $advance=$pdo->prepare("UPDATE orchestrator_channel_dispatch_cursor SET last_channel_id=? WHERE id=1");
@@ -27,6 +28,7 @@ try {
  $pdo->commit();
  try {
   $agent=$row['agent'];$topic=$row['topic'];$format=$row['format_type'];
+  if(!record_task_execution_activity($pdo,$id,$executionToken,'preparing'))throw new RuntimeException('Task execution ownership lost');
   $profileStmt=$pdo->prepare('SELECT cp.niche,cp.language,cp.video_format,cp.voice_language,cp.scene_seconds,cp.content_instructions FROM projects p LEFT JOIN channel_ai_profiles cp ON cp.channel_id=p.channel_id WHERE p.id=?');
   $profileStmt->execute([(int)$row['project_id']]);
   $profile=$profileStmt->fetch()?:[];
@@ -41,11 +43,16 @@ try {
    $result=['topic'=>$topic,'format'=>$format,'outline'=>['Hook','Key points','Conclusion'],'note'=>'Research and verify claims before publishing','channel_profile'=>$profile];
    $next='script';
   } elseif ($agent==='script') {
+   if(!record_task_execution_activity($pdo,$id,$executionToken,'provider_call'))throw new RuntimeException('Task execution ownership lost');
    $result=generate_agent_draft('script',$topic,$format,$profile,$revisionFeedback);
+   if(!record_task_execution_activity($pdo,$id,$executionToken,'provider_returned'))throw new RuntimeException('Task execution ownership lost');
    $next='seo';
   } elseif ($agent==='seo') {
+   if(!record_task_execution_activity($pdo,$id,$executionToken,'provider_call'))throw new RuntimeException('Task execution ownership lost');
    $result=generate_agent_draft('seo',$topic,$format,$profile,$revisionFeedback);
+   if(!record_task_execution_activity($pdo,$id,$executionToken,'provider_returned'))throw new RuntimeException('Task execution ownership lost');
   } else { throw new RuntimeException('Agent execution is not available'); }
+  if(!record_task_execution_activity($pdo,$id,$executionToken,'saving'))throw new RuntimeException('Task execution ownership lost');
   $pdo->beginTransaction();
   // Fencing: only the exact worker attempt may commit results.
   $stmt=$pdo->prepare("UPDATE orchestrator_tasks SET status='awaiting_review',result_json=?,error_message=NULL,execution_token=NULL WHERE id=? AND status='running' AND execution_token=?");
