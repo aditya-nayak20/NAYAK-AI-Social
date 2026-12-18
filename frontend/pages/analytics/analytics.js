@@ -40,6 +40,20 @@ async function loadAnalytics(){
      }catch(e){details.textContent='Error: '+e.message;}finally{button.disabled=false;}
     });
     card.append(button,details);
+    const advisorButton=el('button','Analyze content performance');advisorButton.type='button';
+    const advice=el('div');advice.className='video-metrics';
+    advisorButton.addEventListener('click',async()=>{
+     advisorButton.disabled=true;advice.textContent='Analyzing tracked public videos...';
+     try{
+      const response=await fetch('../../../backend/php/api/orchestrator/youtube_performance_advisor.php?channel_id='+encodeURIComponent(c.channel_id),{cache:'no-store'});
+      const data=await response.json();if(!response.ok)throw Error(data.error||'Advisor unavailable');
+      advice.replaceChildren();advice.append(el('p','Public video sample: '+data.sample_size+' · Rule-based recommendations, not AI predictions'));
+      for(const item of data.recommendations)advice.append(el('p',item.text));
+      for(const topic of data.topics)advice.append(el('p','Topic idea: '+topic.suggestion));
+     }catch(e){advice.textContent='Error: '+e.message;}finally{advisorButton.disabled=false;}
+    });
+    card.append(advisorButton,advice);
+
    }
    cards.append(card);
   }
