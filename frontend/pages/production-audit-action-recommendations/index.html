@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit Action Recommendations | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"><link rel="stylesheet" href="../production-audit-action-management/management.css"></head>
+<body><main class="management"><nav class="management-nav"><a href="../production-audit-action-management/">Unified Management</a><a href="../production-audit-action-analytics/">Analytics</a></nav>
+<h1>Audit Action Recommendations</h1>
+<form id="recommendation-filters" class="management-filters">
+<div><label for="recommendation-channel">Channel ID (optional)</label><input id="recommendation-channel" type="number" min="1" step="1" placeholder="All channels"></div>
+<div><label for="recommendation-limit">Examples per recommendation</label><select id="recommendation-limit"><option>5</option><option selected>10</option><option>25</option></select></div>
+<button type="submit">Refresh recommendations</button></form>
+<p id="recommendation-message" role="status" aria-live="polite"></p><p id="recommendation-note"></p>
+<div id="recommendation-summary" class="management-summary"></div>
+<h2>Manual review suggestions</h2><section id="recommendation-results" class="management-results"></section>
+<h2>Pending responsibility distribution</h2><section id="recommendation-workload" class="management-results"></section>
+</main><script src="recommendations.js"></script></body></html>
