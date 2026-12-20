@@ -12,6 +12,7 @@ from api.media_agents import router as media_agents_router
 from api.image_agents import router as image_agents_router
 from api.scene_agents import router as scene_agents_router
 from api.topic_research import router as topic_research_router
+from api.content_planning import router as editorial_router
 
 load_dotenv(Path(__file__).resolve().parents[1] / "config" / ".env")
 app = FastAPI(title="NAYAK AI Social", version="26.12.18")
@@ -22,6 +23,7 @@ app.include_router(media_agents_router)
 app.include_router(image_agents_router)
 app.include_router(scene_agents_router)
 app.include_router(topic_research_router)
+app.include_router(editorial_router)
 
 class ContentRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
@@ -55,3 +57,4 @@ async def draft(request: ContentRequest, x_app_token: str | None = Header(defaul
         raise HTTPException(status_code=422, detail=str(error))
     except Exception:
         raise HTTPException(status_code=502, detail="AI provider unavailable; check configuration and provider limits")
+
