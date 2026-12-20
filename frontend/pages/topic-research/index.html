@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Topic Research | NAYAK AI Social</title><link rel="stylesheet" href="../../assets/css/app.css"><link rel="stylesheet" href="../production-audit-action-management/management.css"></head>
+<body><main class="management"><nav class="management-nav"><a href="../dashboard/">Dashboard</a><a href="../video-studio/">Video Studio</a><a href="../analytics/">Analytics</a></nav>
+<h1>AI Research &amp; Topic Discovery</h1>
+<form id="research-form" class="management-filters">
+<div><label for="topic">Topic or niche</label><input id="topic" maxlength="150" required placeholder="e.g. Indian mythology"></div>
+<div><label for="language">Language</label><select id="language"><option>Hindi</option><option>English</option><option>Rajasthani</option></select></div>
+<div><label for="format">Video format (AI ideas)</label><select id="format"><option value="shorts">Shorts</option><option value="long">Long</option></select></div>
+<div><label for="days">Published within</label><select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+<div><label for="region">Region code</label><input id="region" value="IN" maxlength="2" pattern="[A-Z]{2}" required></div>
+<div><label for="order">YouTube search order</label><select id="order"><option value="viewCount">Views</option><option value="relevance">Relevance</option><option value="date">Newest</option></select></div>
+<div><label for="token">Local API token</label><input id="token" type="password" autocomplete="off" required></div>
+<button id="discover" type="button">Discover YouTube videos</button><button id="ideas" type="button">Generate AI topic ideas</button>
+</form>
+<p id="research-status" role="status" aria-live="polite"></p>
+<h2>YouTube search evidence</h2><p>Public sample, not a verified trending chart or search-volume measurement.</p><section id="research-results" class="management-results"></section>
+<h2>AI topic ideas &amp; research questions</h2><p>Independent brainstorming from your niche, not generated from YouTube API results. Verify all claims before production.</p><div id="research-ideas" class="management-action" style="white-space:pre-wrap"></div>
+</main><script src="research.js"></script></body></html>
