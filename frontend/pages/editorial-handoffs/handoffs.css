@@ -1,0 +1,5 @@
+#plans article{border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:12px 0}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stages div{background:#eaf1fa;border-radius:8px;padding:10px;color:#152a44}
+.warning{color:#9a3412;font-weight:600}
+label{display:inline-block;margin:8px 10px 8px 0}
